@@ -3,22 +3,7 @@ import { useStore } from '../services/store';
 import { useTranslation } from 'react-i18next';
 import { formatDateIndian } from '../utils/date';
 import { StatusBadge } from '../components/common/StatusBadge';
-import {
-  Tractor,
-  DollarSign,
-  TrendingUp,
-  Clock,
-  PlusCircle,
-  Check,
-  X,
-  Power,
-  Calendar,
-  Trash2,
-  CalendarOff,
-  UserCheck,
-  ShieldCheck,
-  CheckCircle2,
-} from 'lucide-react';
+import { PlusCircle, Check, X, Power } from 'lucide-react';
 
 interface OwnerDashboardPageProps {
   onNavigateToAddEquipment: () => void;
@@ -27,8 +12,8 @@ interface OwnerDashboardPageProps {
 
 export const OwnerDashboardPage: React.FC<OwnerDashboardPageProps> = ({
   onNavigateToAddEquipment,
-  onSelectEquipment,
 }) => {
+  const { t } = useTranslation();
   const {
     equipment,
     bookings,
@@ -36,11 +21,11 @@ export const OwnerDashboardPage: React.FC<OwnerDashboardPageProps> = ({
     updateBookingStatus,
     toggleEquipmentAvailability,
     toggleBlockedDate,
-    deleteEquipment,
   } = useStore();
 
   const [selectedEqForDates, setSelectedEqForDates] = useState<string | null>(null);
   const [manualDateInput, setManualDateInput] = useState('');
+  const [confirmDeclineId, setConfirmDeclineId] = useState<string | null>(null);
 
   const currentOwnerId = currentUser?.id || 'owner-101';
   const myEquipment = equipment.filter(
@@ -65,12 +50,6 @@ export const OwnerDashboardPage: React.FC<OwnerDashboardPageProps> = ({
     updateBookingStatus(id, 'Approved');
   };
 
-  const handleReject = (id: string) => {
-    if (confirm('Are you sure you want to decline this request?')) {
-      updateBookingStatus(id, 'Rejected');
-    }
-  };
-
   const handleAddBlockedDate = (eqId: string) => {
     if (!manualDateInput) return;
     toggleBlockedDate(eqId, manualDateInput);
@@ -83,10 +62,11 @@ export const OwnerDashboardPage: React.FC<OwnerDashboardPageProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-[#19261E] dark:text-[#E5ECE7] tracking-tight">
-            Owner Management Hub
+            {t('ownerDashboard.title')}
           </h1>
           <p className="text-xs sm:text-sm text-[#5C6E63] dark:text-[#95A69B]">
-            {currentUser?.name || 'Venkateswara Rao'} · {myEquipment.length} machines registered in Andhra Pradesh
+            {currentUser?.name || 'Venkateswara Rao'} ·{' '}
+            {t('ownerDashboard.machinesRegistered', { count: myEquipment.length })}
           </p>
         </div>
 
@@ -95,70 +75,69 @@ export const OwnerDashboardPage: React.FC<OwnerDashboardPageProps> = ({
           className="px-4 py-2 bg-[#1E3A2F] hover:bg-[#162E25] text-white text-xs font-semibold rounded-md shadow-matte-sm flex items-center gap-2 transition-colors self-start sm:self-auto"
         >
           <PlusCircle className="w-4 h-4" />
-          <span>List New Machinery</span>
+          <span>{t('ownerDashboard.listNewMachinery')}</span>
         </button>
       </div>
 
       {/* 3 Metric Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        {/* Card 1: Revenue */}
         <div className="bg-white dark:bg-[#171F1A] p-5 rounded-xl border border-[#E2E6E2] dark:border-[#233027] shadow-matte-sm space-y-2">
           <span className="text-[11px] font-semibold text-[#5C6E63] dark:text-[#95A69B] uppercase tracking-wider block">
-            Received Token Revenue
+            {t('ownerDashboard.receivedRevenue')}
           </span>
           <div className="text-2xl font-bold text-[#1E3A2F] dark:text-[#A8BEB1] font-mono">
             Rs {totalRevenue.toLocaleString()}
           </div>
           <p className="text-xs text-[#5C6E63] dark:text-[#95A69B]">
-            From advance tokens paid through Razorpay
+            {t('ownerDashboard.revenueSub')}
           </p>
         </div>
 
-        {/* Card 2: Active Jobs */}
         <div className="bg-white dark:bg-[#171F1A] p-5 rounded-xl border border-[#E2E6E2] dark:border-[#233027] shadow-matte-sm space-y-2">
           <span className="text-[11px] font-semibold text-[#5C6E63] dark:text-[#95A69B] uppercase tracking-wider block">
-            Active / Confirmed Jobs
+            {t('ownerDashboard.activeJobs')}
           </span>
           <div className="text-2xl font-bold text-[#19261E] dark:text-[#E5ECE7] font-mono">
             {activeBookingsCount}
           </div>
           <p className="text-xs text-[#5C6E63] dark:text-[#95A69B]">
-            Approved & confirmed field operations
+            {t('ownerDashboard.activeJobsSub')}
           </p>
         </div>
 
-        {/* Card 3: Machinery Listed */}
         <div className="bg-white dark:bg-[#171F1A] p-5 rounded-xl border border-[#E2E6E2] dark:border-[#233027] shadow-matte-sm space-y-2">
           <span className="text-[11px] font-semibold text-[#5C6E63] dark:text-[#95A69B] uppercase tracking-wider block">
-            Active Machinery Fleet
+            {t('ownerDashboard.activeFleet')}
           </span>
           <div className="text-2xl font-bold text-[#19261E] dark:text-[#E5ECE7] font-mono">
-            {myEquipment.length} units
+            {t('ownerDashboard.units', { count: myEquipment.length })}
           </div>
           <p className="text-xs text-[#245835] dark:text-[#88C49E] font-medium">
-            {myEquipment.filter((e) => e.isAvailable).length} available for bookings
+            {t('ownerDashboard.availableForBookings', {
+              count: myEquipment.filter((e) => e.isAvailable).length,
+            })}
           </p>
         </div>
       </div>
 
-      {/* Responsive 2-Column Split: Incoming Requests + Machinery Fleet */}
+      {/* Responsive 2-Column Split */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         {/* Left Column: Incoming Requests */}
         <div className="bg-white dark:bg-[#171F1A] rounded-xl border border-[#E2E6E2] dark:border-[#233027] p-5 shadow-matte-sm space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-[#E2E6E2] dark:border-[#233027]">
             <h2 className="text-sm font-semibold text-[#19261E] dark:text-[#E5ECE7] uppercase tracking-wider">
-              Incoming Rental Requests
+              {t('ownerDashboard.incomingRequests')}
             </h2>
             {pendingRequests.length > 0 && (
               <span className="px-2 py-0.5 bg-[#FAF4EB] text-[#785623] border border-[#E9DDC9] text-[11px] font-semibold rounded">
-                {pendingRequests.length} Pending
+                {t('ownerDashboard.pendingBadge', { count: pendingRequests.length })}
               </span>
             )}
           </div>
 
           {myIncomingBookings.length === 0 ? (
             <p className="text-xs text-[#5C6E63] dark:text-[#95A69B] py-8 text-center">
-              No rental requests received yet.
+              {t('ownerDashboard.noRequests')}
             </p>
           ) : (
             <div className="divide-y divide-[#E2E6E2] dark:divide-[#233027]">
@@ -170,17 +149,19 @@ export const OwnerDashboardPage: React.FC<OwnerDashboardPageProps> = ({
                         {b.equipmentName}
                       </h4>
                       <p className="text-xs text-[#5C6E63] dark:text-[#95A69B]">
-                        Farmer: <strong className="text-[#19261E] dark:text-[#E5ECE7]">{b.farmerName}</strong> ({b.farmerVillage})
+                        {t('ownerDashboard.farmer')}:{' '}
+                        <strong className="text-[#19261E] dark:text-[#E5ECE7]">{b.farmerName}</strong>{' '}
+                        ({b.farmerVillage})
                       </p>
                       <p className="text-xs text-[#5C6E63] dark:text-[#95A69B] font-mono mt-0.5">
-                        {formatDateIndian(b.startDate)} · {b.quantity} {b.hoursOrDaysType} · Rs {b.totalPrice}
+                        {formatDateIndian(b.startDate)} · {b.quantity}{' '}
+                        {t(`booking.${b.hoursOrDaysType}`)} · Rs {b.totalPrice}
                       </p>
                     </div>
 
                     <StatusBadge status={b.status} />
                   </div>
 
-                  {/* Approve / Reject Actions */}
                   {b.status === 'Pending' && (
                     <div className="flex items-center gap-2 pt-1">
                       <button
@@ -188,15 +169,28 @@ export const OwnerDashboardPage: React.FC<OwnerDashboardPageProps> = ({
                         className="px-3.5 py-1.5 bg-[#1E3A2F] hover:bg-[#162E25] text-white text-xs font-semibold rounded-md flex items-center justify-center gap-1 shadow-matte-sm transition-colors"
                       >
                         <Check className="w-3.5 h-3.5" />
-                        <span>Approve Request</span>
+                        <span>{t('ownerDashboard.approveRequest')}</span>
                       </button>
-                      <button
-                        onClick={() => handleReject(b.id)}
-                        className="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-medium rounded-md border border-rose-200 transition-colors"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                        <span>Decline</span>
-                      </button>
+
+                      {confirmDeclineId === b.id ? (
+                        <button
+                          onClick={() => {
+                            updateBookingStatus(b.id, 'Rejected');
+                            setConfirmDeclineId(null);
+                          }}
+                          className="px-3 py-1.5 bg-rose-600 text-white text-xs font-semibold rounded-md"
+                        >
+                          {t('ownerDashboard.decline')} ✓
+                        </button>
+                      ) : (
+                        <button
+                          onClick={() => setConfirmDeclineId(b.id)}
+                          className="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-medium rounded-md border border-rose-200 transition-colors flex items-center gap-1"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                          <span>{t('ownerDashboard.decline')}</span>
+                        </button>
+                      )}
                     </div>
                   )}
                 </div>
@@ -209,7 +203,7 @@ export const OwnerDashboardPage: React.FC<OwnerDashboardPageProps> = ({
         <div className="bg-white dark:bg-[#171F1A] rounded-xl border border-[#E2E6E2] dark:border-[#233027] p-5 shadow-matte-sm space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-[#E2E6E2] dark:border-[#233027]">
             <h2 className="text-sm font-semibold text-[#19261E] dark:text-[#E5ECE7] uppercase tracking-wider">
-              My Machinery Fleet ({myEquipment.length})
+              {t('ownerDashboard.myFleet', { count: myEquipment.length })}
             </h2>
           </div>
 
@@ -234,12 +228,13 @@ export const OwnerDashboardPage: React.FC<OwnerDashboardPageProps> = ({
                         {eq.name}
                       </h4>
                       <span className="text-[11px] font-mono text-[#1E3A2F] dark:text-[#A8BEB1] block">
-                        Rs {eq.pricePerHour}/hr · Rs {eq.pricePerDay}/d
+                        Rs {eq.pricePerHour}
+                        {t('equipmentCard.perHr')} · Rs {eq.pricePerDay}
+                        {t('equipmentCard.perDay')}
                       </span>
                     </div>
                   </div>
 
-                  {/* Availability Toggle */}
                   <button
                     onClick={() => toggleEquipmentAvailability(eq.id)}
                     className={`px-2.5 py-1 rounded text-[11px] font-semibold flex items-center gap-1 transition-colors border ${
@@ -249,14 +244,13 @@ export const OwnerDashboardPage: React.FC<OwnerDashboardPageProps> = ({
                     }`}
                   >
                     <Power className="w-3 h-3" />
-                    <span>{eq.isAvailable ? 'Active' : 'Paused'}</span>
+                    <span>{eq.isAvailable ? t('ownerDashboard.active') : t('ownerDashboard.paused')}</span>
                   </button>
                 </div>
 
-                {/* Maintenance Blocked Dates Strip */}
                 <div className="pt-2 border-t border-[#E2E6E2] dark:border-[#233027] text-xs flex items-center justify-between">
                   <span className="text-[11px] text-[#5C6E63] dark:text-[#95A69B]">
-                    {eq.blockedDates.length} maintenance dates blocked
+                    {t('ownerDashboard.maintenanceDatesBlocked', { count: eq.blockedDates.length })}
                   </span>
                   <button
                     onClick={() =>
@@ -264,11 +258,12 @@ export const OwnerDashboardPage: React.FC<OwnerDashboardPageProps> = ({
                     }
                     className="text-[11px] font-semibold text-[#1E3A2F] dark:text-[#A8BEB1] hover:underline"
                   >
-                    {selectedEqForDates === eq.id ? 'Close' : 'Manage Dates'}
+                    {selectedEqForDates === eq.id
+                      ? t('ownerDashboard.close')
+                      : t('ownerDashboard.manageDates')}
                   </button>
                 </div>
 
-                {/* Date Input if expanded */}
                 {selectedEqForDates === eq.id && (
                   <div className="pt-2 flex items-center gap-2 border-t border-[#E2E6E2]/80 dark:border-[#233027]">
                     <input
@@ -281,7 +276,7 @@ export const OwnerDashboardPage: React.FC<OwnerDashboardPageProps> = ({
                       onClick={() => handleAddBlockedDate(eq.id)}
                       className="px-3 py-1.5 bg-[#1E3A2F] text-white text-xs font-semibold rounded shadow-matte-sm"
                     >
-                      Block Date
+                      {t('ownerDashboard.blockDate')}
                     </button>
                   </div>
                 )}

@@ -7,9 +7,6 @@ import { hasDateOverlap, getDatesInRange, formatDateIndian } from '../../utils/d
 import { processRazorpayPayment } from '../../services/payment';
 import {
   X,
-  Calendar,
-  Clock,
-  ShieldCheck,
   CreditCard,
   AlertTriangle,
   CheckCircle2,
@@ -54,7 +51,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       ? 1
       : 0;
 
-  const quantity = unitType === 'days' ? (daysCount || 1) : hoursCount;
+  const quantity = unitType === 'days' ? daysCount || 1 : hoursCount;
   const rate = unitType === 'days' ? equipment.pricePerDay : equipment.pricePerHour;
   const basePrice = quantity * rate;
   const advanceDeposit = Math.round(basePrice * 0.2);
@@ -67,16 +64,14 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
   const handleBookAndPay = async (simulateInstant = false) => {
     if (!startDate) {
-      setOverlapError('Please select a start date on the calendar.');
+      setOverlapError(t('booking.selectStartDateError'));
       return;
     }
 
     const effectiveEnd = endDate || startDate;
 
     if (hasDateOverlap(startDate, effectiveEnd, equipment.blockedDates)) {
-      setOverlapError(
-        t('booking.dateOverlapError', 'Selected dates are already booked or blocked by the owner. Please pick other dates.')
-      );
+      setOverlapError(t('booking.dateOverlapError'));
       return;
     }
 
@@ -145,7 +140,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       <div
         className="w-full max-w-lg max-h-[92vh] bg-white dark:bg-[#171F1A] rounded-xl shadow-matte-lg flex flex-col overflow-hidden border border-[#E2E6E2] dark:border-[#233027]"
         role="dialog"
-        aria-label="Book Equipment"
+        aria-label={t('details.reserveEquipment')}
       >
         {/* Header */}
         <div className="p-4 sm:p-5 border-b border-[#E2E6E2] dark:border-[#233027] flex items-center justify-between bg-[#F7F9F7] dark:bg-[#151D18]">
@@ -158,7 +153,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 {equipment.name}
               </h2>
               <p className="text-xs text-[#5C6E63] dark:text-[#95A69B]">
-                Owner: {equipment.ownerName} · {equipment.location.village}
+                {t('equipmentCard.owner')}: {equipment.ownerName} · {equipment.location.village}
               </p>
             </div>
           </div>
@@ -173,46 +168,46 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         {/* Modal Body */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
           {paymentSuccessData ? (
-            /* Confirmation Screen */
             <div className="py-6 text-center space-y-4">
               <div className="w-14 h-14 rounded-full bg-[#EEF5F0] dark:bg-[#1A2E22] text-[#245835] dark:text-[#88C49E] flex items-center justify-center mx-auto border border-[#CCE0D2] dark:border-[#2B4B37]">
                 <CheckCircle2 className="w-8 h-8" />
               </div>
               <div>
                 <h3 className="text-base font-bold text-[#19261E] dark:text-[#E5ECE7]">
-                  Reservation Confirmed
+                  {t('booking.reservationConfirmed')}
                 </h3>
                 {paymentSuccessData.isOffline ? (
                   <p className="text-xs text-[#785623] dark:text-[#DDB278] font-medium mt-1 flex items-center justify-center gap-1">
                     <WifiOff className="w-3.5 h-3.5" />
-                    <span>Saved in offline outbox. Will sync automatically once online.</span>
+                    <span>{t('booking.savedOffline')}</span>
                   </p>
                 ) : (
                   <p className="text-xs text-[#5C6E63] dark:text-[#95A69B] mt-1 font-mono">
-                    Payment ID: {paymentSuccessData.paymentId}
+                    {t('booking.paymentId')}: {paymentSuccessData.paymentId}
                   </p>
                 )}
               </div>
 
               <div className="bg-[#F7F9F7] dark:bg-[#151D18] rounded-lg p-4 text-left border border-[#E2E6E2] dark:border-[#233027] space-y-2 text-xs">
                 <div className="flex justify-between">
-                  <span className="text-[#5C6E63] dark:text-[#95A69B]">Machinery:</span>
+                  <span className="text-[#5C6E63] dark:text-[#95A69B]">{t('booking.machinery')}:</span>
                   <span className="font-semibold text-[#19261E] dark:text-[#E5ECE7]">{equipment.name}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[#5C6E63] dark:text-[#95A69B]">Dates:</span>
+                  <span className="text-[#5C6E63] dark:text-[#95A69B]">{t('booking.dates')}:</span>
                   <span className="font-semibold text-[#19261E] dark:text-[#E5ECE7]">
-                    {formatDateIndian(startDate)} {endDate && endDate !== startDate ? `to ${formatDateIndian(endDate)}` : ''}
+                    {formatDateIndian(startDate)}{' '}
+                    {endDate && endDate !== startDate ? `${t('booking.to')} ${formatDateIndian(endDate)}` : ''}
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[#5C6E63] dark:text-[#95A69B]">Duration:</span>
+                  <span className="text-[#5C6E63] dark:text-[#95A69B]">{t('booking.duration')}:</span>
                   <span className="font-semibold text-[#19261E] dark:text-[#E5ECE7]">
-                    {quantity} {unitType}
+                    {quantity} {t(`booking.${unitType}`)}
                   </span>
                 </div>
                 <div className="flex justify-between border-t border-[#E2E6E2] dark:border-[#233027] pt-2 font-semibold text-xs">
-                  <span>Advance Token Paid:</span>
+                  <span>{t('booking.advanceTokenPaid')}:</span>
                   <span className="text-[#1E3A2F] dark:text-[#A8BEB1] font-mono">Rs {advanceDeposit}</span>
                 </div>
               </div>
@@ -224,16 +219,15 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 }}
                 className="w-full py-2.5 bg-[#1E3A2F] hover:bg-[#162E25] text-white rounded-md text-xs font-semibold shadow-matte-sm transition-colors"
               >
-                Go to My Reservations
+                {t('booking.goToReservations')}
               </button>
             </div>
           ) : (
-            /* Booking Form */
             <>
               {/* Unit Type */}
               <div>
                 <label className="block text-xs font-semibold text-[#19261E] dark:text-[#E5ECE7] uppercase tracking-wider mb-2">
-                  Rental Duration Mode
+                  {t('booking.rentalDurationMode')}
                 </label>
                 <div className="grid grid-cols-2 gap-2.5">
                   <button
@@ -245,8 +239,10 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         : 'border-[#E2E6E2] dark:border-[#233027] bg-[#F7F9F7] dark:bg-[#151D18] text-[#19261E] dark:text-[#E5ECE7]'
                     }`}
                   >
-                    <div className="text-xs font-semibold">Daily Rental</div>
-                    <div className="text-[11px] font-mono text-[#5C6E63] dark:text-[#95A69B]">Rs {equipment.pricePerDay} / day</div>
+                    <div className="text-xs font-semibold">{t('booking.dailyRental')}</div>
+                    <div className="text-[11px] font-mono text-[#5C6E63] dark:text-[#95A69B]">
+                      Rs {equipment.pricePerDay} {t('equipmentCard.perDay')}
+                    </div>
                   </button>
 
                   <button
@@ -258,8 +254,10 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         : 'border-[#E2E6E2] dark:border-[#233027] bg-[#F7F9F7] dark:bg-[#151D18] text-[#19261E] dark:text-[#E5ECE7]'
                     }`}
                   >
-                    <div className="text-xs font-semibold">Hourly Rental</div>
-                    <div className="text-[11px] font-mono text-[#5C6E63] dark:text-[#95A69B]">Rs {equipment.pricePerHour} / hr</div>
+                    <div className="text-xs font-semibold">{t('booking.hourlyRental')}</div>
+                    <div className="text-[11px] font-mono text-[#5C6E63] dark:text-[#95A69B]">
+                      Rs {equipment.pricePerHour} {t('equipmentCard.perHr')}
+                    </div>
                   </button>
                 </div>
               </div>
@@ -267,7 +265,9 @@ export const BookingModal: React.FC<BookingModalProps> = ({
               {/* Hours count if hourly */}
               {unitType === 'hours' && (
                 <div className="p-3 bg-[#F7F9F7] dark:bg-[#151D18] rounded-lg border border-[#E2E6E2] dark:border-[#233027] flex items-center justify-between">
-                  <span className="text-xs font-medium text-[#19261E] dark:text-[#E5ECE7]">Hours Needed:</span>
+                  <span className="text-xs font-medium text-[#19261E] dark:text-[#E5ECE7]">
+                    {t('booking.hoursNeeded')}:
+                  </span>
                   <div className="flex items-center gap-1.5">
                     {[2, 4, 6, 8].map((h) => (
                       <button
@@ -290,7 +290,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
               {/* Calendar */}
               <div>
                 <label className="block text-xs font-semibold text-[#19261E] dark:text-[#E5ECE7] uppercase tracking-wider mb-2">
-                  Select Field Dates
+                  {t('booking.selectFieldDates')}
                 </label>
                 <BookingCalendar
                   blockedDates={equipment.blockedDates}
@@ -311,24 +311,24 @@ export const BookingModal: React.FC<BookingModalProps> = ({
               <div className="bg-[#F7F9F7] dark:bg-[#151D18] rounded-lg p-4 border border-[#E2E6E2] dark:border-[#233027] space-y-2 text-xs">
                 <div className="flex justify-between text-[#5C6E63] dark:text-[#95A69B]">
                   <span>
-                    Base Rate ({quantity} {unitType} × Rs {rate}):
+                    {t('booking.baseRate')} ({quantity} {t(`booking.${unitType}`)} × Rs {rate}):
                   </span>
                   <span className="font-mono font-semibold text-[#19261E] dark:text-[#E5ECE7]">
                     Rs {basePrice}
                   </span>
                 </div>
                 <div className="flex justify-between text-[#245835] dark:text-[#88C49E]">
-                  <span>Operator Service:</span>
+                  <span>{t('booking.operatorService')}:</span>
                   <span className="font-medium">
-                    {equipment.operatorIncluded ? 'Included FREE' : 'Self-drive'}
+                    {equipment.operatorIncluded ? t('booking.includedFree') : t('booking.selfDrive')}
                   </span>
                 </div>
                 <div className="flex justify-between border-t border-[#E2E6E2] dark:border-[#233027] pt-2 text-xs font-semibold text-[#19261E] dark:text-[#E5ECE7]">
-                  <span>Total Estimated Cost:</span>
+                  <span>{t('booking.totalEstimatedCost')}:</span>
                   <span className="font-mono text-[#1E3A2F] dark:text-[#A8BEB1]">Rs {basePrice}</span>
                 </div>
                 <div className="bg-[#EEF5F0] dark:bg-[#1A2E22] p-2.5 rounded border border-[#CCE0D2] dark:border-[#2B4B37] text-xs font-semibold text-[#1E3A2F] dark:text-[#A8BEB1] flex justify-between">
-                  <span>Advance Token to Lock Slot (20%):</span>
+                  <span>{t('booking.advanceTokenLock')}:</span>
                   <span className="font-mono font-bold">Rs {advanceDeposit}</span>
                 </div>
               </div>
@@ -343,7 +343,9 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 >
                   <CreditCard className="w-4 h-4" />
                   <span>
-                    {isProcessing ? 'Processing...' : `Pay Rs ${advanceDeposit} Token via Razorpay`}
+                    {isProcessing
+                      ? t('booking.processing')
+                      : t('booking.payTokenRazorpay', { amount: advanceDeposit })}
                   </span>
                 </button>
 
@@ -353,7 +355,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   onClick={() => handleBookAndPay(true)}
                   className="w-full py-2 bg-white dark:bg-[#1A2620] hover:bg-[#F7F9F7] text-[#1E3A2F] dark:text-[#A8BEB1] border border-[#DCE2DC] dark:border-[#27352D] rounded-md text-xs font-medium transition-colors"
                 >
-                  <span>Quick Instant Demo Reservation</span>
+                  <span>{t('booking.quickDemoReservation')}</span>
                 </button>
               </div>
             </>

@@ -1,14 +1,14 @@
 {
   "id": "/",
   "name": "KISAN CONNECT - Farm Equipment Booking",
-  "short_name": "KisanConnect",
+  "short_name": "KISAN CONNECT",
   "description": "Book tractors, harvesters, drone sprayers and farm equipment from nearby verified owners with live availability and offline sync.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#14532D",
-  "theme_color": "#14532D",
+  "background_color": "#1E3A2F",
+  "theme_color": "#1E3A2F",
   "icons": [
     {
       "src": "/icon-192.png",

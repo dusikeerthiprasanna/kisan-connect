@@ -1,8 +1,10 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { useStore } from '../../services/store';
 import { WifiOff, RefreshCw, CheckCircle2, X } from 'lucide-react';
 
 export const OfflineSyncBanner: React.FC = () => {
+  const { t } = useTranslation();
   const { isOnline, isSyncing, pendingSyncCount, syncMessage, syncOfflineData, dismissSyncMessage } =
     useStore();
 
@@ -12,12 +14,12 @@ export const OfflineSyncBanner: React.FC = () => {
 
   return (
     <div
-      className={`sticky top-0 z-50 px-4 py-2 text-xs font-semibold flex items-center justify-between gap-3 shadow-sm transition-all ${
+      className={`sticky top-0 z-50 px-4 py-2 text-xs font-semibold flex items-center justify-between gap-3 shadow-matte-sm transition-all ${
         !isOnline
-          ? 'bg-amber-600 text-white'
+          ? 'bg-[#B8762E] text-white'
           : isSyncing
-          ? 'bg-[#14532D] text-white'
-          : 'bg-emerald-700 text-white'
+          ? 'bg-[#1E3A2F] text-white'
+          : 'bg-[#245835] text-white'
       }`}
     >
       <div className="flex items-center gap-2 truncate">
@@ -30,8 +32,15 @@ export const OfflineSyncBanner: React.FC = () => {
         )}
         <span className="truncate">
           {!isOnline
-            ? `Offline mode: Cache active · ${pendingSyncCount > 0 ? `${pendingSyncCount} changes pending sync` : 'Read-only catalog ready'}`
-            : syncMessage || (pendingSyncCount > 0 ? `${pendingSyncCount} changes pending sync` : 'Data synced')}
+            ? `${t('offline.offlineActive')} · ${
+                pendingSyncCount > 0
+                  ? t('offline.changesPending', { count: pendingSyncCount })
+                  : t('offline.readOnlyReady')
+              }`
+            : syncMessage ||
+              (pendingSyncCount > 0
+                ? t('offline.changesPending', { count: pendingSyncCount })
+                : t('offline.dataSynced'))}
         </span>
       </div>
 
@@ -39,16 +48,16 @@ export const OfflineSyncBanner: React.FC = () => {
         {isOnline && pendingSyncCount > 0 && !isSyncing && (
           <button
             onClick={syncOfflineData}
-            className="px-2.5 py-1 bg-white/20 hover:bg-white/30 rounded-lg text-[11px] font-bold uppercase transition-colors"
+            className="px-2.5 py-1 bg-white/20 hover:bg-white/30 rounded-md text-[11px] font-bold uppercase transition-colors"
           >
-            Sync Now
+            {t('offline.syncNow')}
           </button>
         )}
         {syncMessage && (
           <button
             onClick={dismissSyncMessage}
             className="p-1 hover:bg-white/20 rounded-md transition-colors"
-            aria-label="Dismiss banner"
+            aria-label={t('location.close')}
           >
             <X className="w-3.5 h-3.5" />
           </button>

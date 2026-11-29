@@ -56,7 +56,7 @@ export const EquipmentFilter: React.FC<EquipmentFilterProps> = ({
             type="text"
             value={filters.searchQuery}
             onChange={handleSearchInput}
-            placeholder="Search tractor, harvester, drone, village..."
+            placeholder={t('filters.searchOwnerPlaceholder')}
             className="w-full pl-9 pr-8 py-2 bg-[#F7F9F7] dark:bg-[#151D18] border border-[#DCE2DC] dark:border-[#27352D] rounded-lg text-xs sm:text-sm text-[#19261E] dark:text-[#E5ECE7] placeholder:text-[#87998E] focus:outline-none"
           />
           {filters.searchQuery && (
@@ -77,10 +77,10 @@ export const EquipmentFilter: React.FC<EquipmentFilterProps> = ({
               onChange={handleSortChange}
               className="w-full sm:w-auto px-3 py-2 bg-[#F7F9F7] dark:bg-[#151D18] border border-[#DCE2DC] dark:border-[#27352D] rounded-lg text-xs font-medium text-[#19261E] dark:text-[#E5ECE7] cursor-pointer"
             >
-              <option value="distance">Sort: Nearest</option>
-              <option value="price_asc">Price: Lowest</option>
-              <option value="price_desc">Price: Highest</option>
-              <option value="rating">Top Rated</option>
+              <option value="distance">{t('filters.sortNearest')}</option>
+              <option value="price_asc">{t('filters.priceLowest')}</option>
+              <option value="price_desc">{t('filters.priceHighest')}</option>
+              <option value="rating">{t('filters.topRated')}</option>
             </select>
           </div>
 
@@ -92,10 +92,10 @@ export const EquipmentFilter: React.FC<EquipmentFilterProps> = ({
                 ? 'bg-[#1E3A2F] text-white border-[#1E3A2F]'
                 : 'bg-[#F7F9F7] dark:bg-[#151D18] text-[#19261E] dark:text-[#E5ECE7] border-[#DCE2DC] dark:border-[#27352D]'
             }`}
-            aria-label="Toggle filters"
+            aria-label={t('filters.filtersBtn')}
           >
             <SlidersHorizontal className="w-3.5 h-3.5" strokeWidth={1.8} />
-            <span>Filters</span>
+            <span>{t('filters.filtersBtn')}</span>
           </button>
         </div>
       </div>
@@ -114,7 +114,7 @@ export const EquipmentFilter: React.FC<EquipmentFilterProps> = ({
                   : 'bg-[#F7F9F7] dark:bg-[#151D18] text-[#5C6E63] dark:text-[#95A69B] hover:text-[#19261E] border-[#DCE2DC] dark:border-[#27352D]'
               }`}
             >
-              {cat === 'All' ? 'All Machinery' : cat}
+              {t(`categories.${cat}`)}
             </button>
           );
         })}
@@ -126,7 +126,10 @@ export const EquipmentFilter: React.FC<EquipmentFilterProps> = ({
           {/* Distance Chips */}
           <div>
             <label className="block text-[11px] font-semibold text-[#5C6E63] dark:text-[#95A69B] mb-1.5 uppercase">
-              Distance Limit: <span className="text-[#1E3A2F] dark:text-[#A8BEB1] font-mono">{filters.maxDistanceKm} km</span>
+              {t('filters.distanceLimit')}:{' '}
+              <span className="text-[#1E3A2F] dark:text-[#A8BEB1] font-mono">
+                {filters.maxDistanceKm} km
+              </span>
             </label>
             <div className="flex items-center gap-1.5">
               {DISTANCES.map((d) => (
@@ -145,21 +148,48 @@ export const EquipmentFilter: React.FC<EquipmentFilterProps> = ({
             </div>
           </div>
 
-          {/* Price Range Slider */}
-          <div>
-            <div className="flex justify-between items-center text-[11px] font-semibold text-[#5C6E63] dark:text-[#95A69B] mb-1 uppercase">
-              <span>Max Hourly Rate</span>
-              <span className="font-mono text-[#1E3A2F] dark:text-[#A8BEB1]">Rs {filters.maxPrice}/hr</span>
+          {/* Price Range & Minimum Rating */}
+          <div className="space-y-3">
+            <div>
+              <div className="flex justify-between items-center text-[11px] font-semibold text-[#5C6E63] dark:text-[#95A69B] mb-1 uppercase">
+                <span>{t('filters.maxHourlyRate')}</span>
+                <span className="font-mono text-[#1E3A2F] dark:text-[#A8BEB1]">
+                  Rs {filters.maxPrice}
+                  {t('equipmentCard.perHr')}
+                </span>
+              </div>
+              <input
+                type="range"
+                min="300"
+                max="3000"
+                step="100"
+                value={filters.maxPrice}
+                onChange={(e) => onFilterChange({ ...filters, maxPrice: parseInt(e.target.value, 10) })}
+                className="w-full accent-[#1E3A2F] cursor-pointer"
+              />
             </div>
-            <input
-              type="range"
-              min="300"
-              max="3000"
-              step="100"
-              value={filters.maxPrice}
-              onChange={(e) => onFilterChange({ ...filters, maxPrice: parseInt(e.target.value, 10) })}
-              className="w-full accent-[#1E3A2F] cursor-pointer"
-            />
+
+            <div>
+              <label className="block text-[11px] font-semibold text-[#5C6E63] dark:text-[#95A69B] mb-1 uppercase">
+                {t('filters.minRating')}
+              </label>
+              <div className="flex items-center gap-1.5">
+                {[0, 4, 4.5, 4.8].map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    onClick={() => onFilterChange({ ...filters, minRating: r })}
+                    className={`flex-1 py-1 text-xs font-medium rounded-md border transition-colors ${
+                      filters.minRating === r
+                        ? 'bg-[#1E3A2F] text-white border-[#1E3A2F]'
+                        : 'bg-[#F7F9F7] dark:bg-[#151D18] text-[#19261E] dark:text-[#E5ECE7] border-[#DCE2DC] dark:border-[#27352D]'
+                    }`}
+                  >
+                    {r === 0 ? t('filters.allRatings') : `${r}+ ★`}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
 
           {/* Inclusions Checkboxes & Reset */}
@@ -174,7 +204,7 @@ export const EquipmentFilter: React.FC<EquipmentFilterProps> = ({
                   }
                   className="w-4 h-4 rounded text-[#1E3A2F] accent-[#1E3A2F]"
                 />
-                <span>Operator Included</span>
+                <span>{t('filters.operatorIncluded')}</span>
               </label>
 
               <label className="flex items-center gap-1.5 cursor-pointer font-medium text-[#19261E] dark:text-[#E5ECE7]">
@@ -186,20 +216,20 @@ export const EquipmentFilter: React.FC<EquipmentFilterProps> = ({
                   }
                   className="w-4 h-4 rounded text-[#1E3A2F] accent-[#1E3A2F]"
                 />
-                <span>Fuel Included</span>
+                <span>{t('filters.fuelIncluded')}</span>
               </label>
             </div>
 
             <div className="flex items-center justify-between pt-1">
               <span className="text-[11px] text-[#5C6E63] dark:text-[#95A69B]">
-                {totalResults} machinery matching
+                {t('filters.machineryMatching', { count: totalResults })}
               </span>
               <button
                 onClick={onResetFilters}
                 className="text-xs font-medium text-rose-600 hover:text-rose-700 flex items-center gap-1"
               >
                 <RotateCcw className="w-3 h-3" />
-                <span>Reset Filters</span>
+                <span>{t('filters.resetFilters')}</span>
               </button>
             </div>
           </div>

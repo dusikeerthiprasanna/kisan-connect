@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { useStore } from '../services/store';
+import { useTranslation } from 'react-i18next';
 import { EquipmentCategory } from '../types';
-import { AP_REFERENCE_HUBS } from '../utils/geo';
-import { ArrowLeft, MapPin, Check, Plus, Camera } from 'lucide-react';
+import { AP_REFERENCE_HUBS, detectCurrentLocationWithAddress, findNearestHub } from '../utils/geo';
+import { ArrowLeft, Check, Camera, Navigation, Loader2 } from 'lucide-react';
 
 interface AddEquipmentPageProps {
   onBack: () => void;
@@ -37,18 +38,29 @@ export const AddEquipmentPage: React.FC<AddEquipmentPageProps> = ({
   onBack,
   onSuccess,
 }) => {
+  const { t } = useTranslation();
   const { addEquipment, currentUser, userLocation } = useStore();
 
   const [name, setName] = useState('');
   const [category, setCategory] = useState<EquipmentCategory>('Tractor');
-  const [brand, setBrand] = useState('Mahindra');
-  const [model, setModel] = useState('575 DI');
+  const [brand] = useState('Mahindra');
+  const [model] = useState('575 DI');
   const [hp, setHp] = useState<number>(45);
   const [pricePerHour, setPricePerHour] = useState<number>(650);
   const [pricePerDay, setPricePerDay] = useState<number>(5000);
-  const [description, setDescription] = useState('');
-  const [selectedHub, setSelectedHub] = useState(AP_REFERENCE_HUBS[0].name);
-  const [village, setVillage] = useState('Mylavaram');
+  const [description] = useState('');
+  const [selectedHub, setSelectedHub] = useState(
+    AP_REFERENCE_HUBS.find((h) => h.name === userLocation.village)?.name || AP_REFERENCE_HUBS[0].name
+  );
+  const [village, setVillage] = useState(userLocation.village || 'Mylavaram');
+  const [gpsLocation, setGpsLocation] = useState<{
+    lat: number;
+    lng: number;
+    village: string;
+    district: string;
+  } | null>(null);
+  const [isDetectingGps, setIsDetectingGps] = useState(false);
+  const [gpsError, setGpsError] = useState<string | null>(null);
   const [operatorIncluded, setOperatorIncluded] = useState(true);
   const [fuelIncluded, setFuelIncluded] = useState(false);
   const [photoPreview, setPhotoPreview] = useState(PRESET_PHOTOS.Tractor);
@@ -71,11 +83,31 @@ export const AddEquipmentPage: React.FC<AddEquipmentPageProps> = ({
     }
   };
 
+  const handleDetectGps = async () => {
+    setIsDetectingGps(true);
+    setGpsError(null);
+    try {
+      const detected = await detectCurrentLocationWithAddress();
+      setGpsLocation(detected);
+      setVillage(detected.village);
+      const nearestHub = findNearestHub(detected.lat, detected.lng);
+      setSelectedHub(nearestHub.name);
+    } catch (err: any) {
+      setGpsError(err?.message || 'Unable to detect current GPS location.');
+    } finally {
+      setIsDetectingGps(false);
+    }
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
 
     const hub = AP_REFERENCE_HUBS.find((h) => h.name === selectedHub) || AP_REFERENCE_HUBS[0];
+    const finalLat = gpsLocation ? gpsLocation.lat : hub.lat;
+    const finalLng = gpsLocation ? gpsLocation.lng : hub.lng;
+    const finalDistrict = gpsLocation ? gpsLocation.district : hub.district;
+    const finalVillage = village.trim() || (gpsLocation ? gpsLocation.village : hub.name);
 
     const newEq = addEquipment({
       ownerId: currentUser?.id || 'owner-101',
@@ -89,15 +121,15 @@ export const AddEquipmentPage: React.FC<AddEquipmentPageProps> = ({
       model: model.trim(),
       description:
         description.trim() ||
-        `${hp ? `${hp} HP ` : ''}${category} ready for immediate deployment in ${village}, ${hub.district}.`,
+        `${hp ? `${hp} HP ` : ''}${category} ready for immediate deployment in ${finalVillage}, ${finalDistrict}.`,
       images: [photoPreview],
       pricePerHour,
       pricePerDay,
       location: {
-        lat: hub.lat,
-        lng: hub.lng,
-        village: village.trim() || hub.name,
-        district: hub.district,
+        lat: finalLat,
+        lng: finalLng,
+        village: finalVillage,
+        district: finalDistrict,
       },
       specs: {
         hp: hp || undefined,
@@ -123,10 +155,10 @@ export const AddEquipmentPage: React.FC<AddEquipmentPageProps> = ({
         </button>
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-[#19261E] dark:text-[#E5ECE7] tracking-tight">
-            Register Farm Machinery
+            {t('addEquipment.title')}
           </h1>
           <p className="text-xs sm:text-sm text-[#5C6E63] dark:text-[#95A69B]">
-            Publish your agricultural equipment for nearby farmers in Andhra Pradesh
+            {t('addEquipment.subtitle')}
           </p>
         </div>
       </div>
@@ -138,7 +170,7 @@ export const AddEquipmentPage: React.FC<AddEquipmentPageProps> = ({
         {/* Category Choice */}
         <div>
           <label className="block text-xs font-semibold text-[#19261E] dark:text-[#E5ECE7] uppercase tracking-wider mb-2">
-            Select Category *
+            {t('addEquipment.selectCategory')}
           </label>
           <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
             {CATEGORIES.map((cat) => (
@@ -152,7 +184,7 @@ export const AddEquipmentPage: React.FC<AddEquipmentPageProps> = ({
                     : 'bg-[#F7F9F7] dark:bg-[#151D18] text-[#19261E] dark:text-[#E5ECE7] border-[#DCE2DC] dark:border-[#27352D] hover:bg-[#F0F2F0]'
                 }`}
               >
-                {cat}
+                {t(`categories.${cat}`, cat)}
               </button>
             ))}
           </div>
@@ -161,7 +193,7 @@ export const AddEquipmentPage: React.FC<AddEquipmentPageProps> = ({
         {/* Machine Photo Upload */}
         <div>
           <label className="block text-xs font-semibold text-[#19261E] dark:text-[#E5ECE7] uppercase tracking-wider mb-2">
-            Machinery Photo
+            {t('addEquipment.machineryPhoto')}
           </label>
           <div className="flex items-center gap-4">
             <div className="w-24 h-24 rounded-lg overflow-hidden bg-[#F2F5F2] dark:bg-[#1C2620] border border-[#E2E6E2] dark:border-[#233027] shrink-0">
@@ -174,9 +206,9 @@ export const AddEquipmentPage: React.FC<AddEquipmentPageProps> = ({
             <label className="flex-1 cursor-pointer py-4 px-4 bg-[#F7F9F7] dark:bg-[#151D18] hover:bg-[#EEF2EE] rounded-lg border border-dashed border-[#B0BEB5] text-center flex flex-col items-center justify-center transition-colors">
               <Camera className="w-5 h-5 text-[#1E3A2F] dark:text-[#A8BEB1] mb-1" />
               <span className="text-xs font-semibold text-[#1E3A2F] dark:text-[#A8BEB1]">
-                Upload Machine Image
+                {t('addEquipment.uploadImage')}
               </span>
-              <span className="text-[10px] text-[#5C6E63] mt-0.5">PNG, JPG up to 10MB</span>
+              <span className="text-[10px] text-[#5C6E63] mt-0.5">{t('addEquipment.uploadHint')}</span>
               <input
                 type="file"
                 accept="image/*"
@@ -191,27 +223,27 @@ export const AddEquipmentPage: React.FC<AddEquipmentPageProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="block text-xs font-medium text-[#19261E] dark:text-[#E5ECE7] mb-1">
-              Machinery Name *
+              {t('addEquipment.machineryName')}
             </label>
             <input
               type="text"
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Mahindra 575 DI PowerPro"
+              placeholder={t('addEquipment.machineryNamePlaceholder')}
               className="w-full p-2.5 bg-[#F7F9F7] dark:bg-[#151D18] border border-[#DCE2DC] dark:border-[#27352D] rounded-lg text-xs font-medium text-[#19261E] dark:text-[#E5ECE7] focus:outline-none"
             />
           </div>
 
           <div>
             <label className="block text-xs font-medium text-[#19261E] dark:text-[#E5ECE7] mb-1">
-              Horsepower / Power Rating (HP)
+              {t('addEquipment.hpLabel')}
             </label>
             <input
               type="number"
               value={hp}
               onChange={(e) => setHp(parseInt(e.target.value, 10) || 0)}
-              placeholder="e.g. 45"
+              placeholder="45"
               className="w-full p-2.5 bg-[#F7F9F7] dark:bg-[#151D18] border border-[#DCE2DC] dark:border-[#27352D] rounded-lg text-xs font-medium text-[#19261E] dark:text-[#E5ECE7] focus:outline-none"
             />
           </div>
@@ -221,7 +253,7 @@ export const AddEquipmentPage: React.FC<AddEquipmentPageProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 bg-[#F7F9F7] dark:bg-[#151D18] rounded-lg border border-[#E2E6E2] dark:border-[#233027]">
           <div>
             <label className="block text-xs font-medium text-[#5C6E63] dark:text-[#95A69B] mb-1">
-              Price per Hour (Rs) *
+              {t('addEquipment.pricePerHour')}
             </label>
             <input
               type="number"
@@ -234,7 +266,7 @@ export const AddEquipmentPage: React.FC<AddEquipmentPageProps> = ({
           </div>
           <div>
             <label className="block text-xs font-medium text-[#5C6E63] dark:text-[#95A69B] mb-1">
-              Price per Full Day / 8 hrs (Rs) *
+              {t('addEquipment.pricePerDay')}
             </label>
             <input
               type="number"
@@ -248,35 +280,71 @@ export const AddEquipmentPage: React.FC<AddEquipmentPageProps> = ({
         </div>
 
         {/* Location & Hub */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-xs font-medium text-[#19261E] dark:text-[#E5ECE7] mb-1">
-              Operating Cluster Hub *
-            </label>
-            <select
-              value={selectedHub}
-              onChange={(e) => setSelectedHub(e.target.value)}
-              className="w-full p-2.5 bg-[#F7F9F7] dark:bg-[#151D18] border border-[#DCE2DC] dark:border-[#27352D] rounded-lg text-xs font-medium text-[#19261E] dark:text-[#E5ECE7]"
+        <div className="space-y-3">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <span className="text-xs font-semibold text-[#19261E] dark:text-[#E5ECE7] uppercase tracking-wider">
+              {t('addEquipment.villageLocation')}
+            </span>
+            <button
+              type="button"
+              onClick={handleDetectGps}
+              disabled={isDetectingGps}
+              className="px-3 py-1.5 bg-[#EEF2EE] dark:bg-[#1E2A23] hover:bg-[#E2E8E2] text-[#1E3A2F] dark:text-[#A8BEB1] border border-[#DCE2DC] dark:border-[#2B3B31] rounded-md text-xs font-semibold flex items-center gap-1.5 transition-colors disabled:opacity-60"
             >
-              {AP_REFERENCE_HUBS.map((h) => (
-                <option key={h.name} value={h.name}>
-                  {h.name} ({h.district})
-                </option>
-              ))}
-            </select>
+              {isDetectingGps ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Navigation className="w-3.5 h-3.5" />
+              )}
+              <span>{isDetectingGps ? t('location.detecting') : t('addEquipment.useCurrentLocation')}</span>
+            </button>
           </div>
-          <div>
-            <label className="block text-xs font-medium text-[#19261E] dark:text-[#E5ECE7] mb-1">
-              Village / Mandal Location *
-            </label>
-            <input
-              type="text"
-              required
-              value={village}
-              onChange={(e) => setVillage(e.target.value)}
-              placeholder="e.g. Mylavaram Rural"
-              className="w-full p-2.5 bg-[#F7F9F7] dark:bg-[#151D18] border border-[#DCE2DC] dark:border-[#27352D] rounded-lg text-xs font-medium text-[#19261E] dark:text-[#E5ECE7]"
-            />
+
+          {gpsError && (
+            <p className="text-xs text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900 rounded-md px-3 py-2">
+              {gpsError}
+            </p>
+          )}
+
+          {gpsLocation && (
+            <p className="text-xs text-[#245835] dark:text-[#9ECFB0] bg-[#EEF5F0] dark:bg-[#1A2E22] border border-[#CDE1D3] dark:border-[#2B4B37] rounded-md px-3 py-2 font-medium">
+              GPS: {gpsLocation.village}, {gpsLocation.district} ({gpsLocation.lat.toFixed(4)}, {gpsLocation.lng.toFixed(4)})
+            </p>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-medium text-[#19261E] dark:text-[#E5ECE7] mb-1">
+                {t('addEquipment.clusterHub')}
+              </label>
+              <select
+                value={selectedHub}
+                onChange={(e) => {
+                  setSelectedHub(e.target.value);
+                  setGpsLocation(null);
+                }}
+                className="w-full p-2.5 bg-[#F7F9F7] dark:bg-[#151D18] border border-[#DCE2DC] dark:border-[#27352D] rounded-lg text-xs font-medium text-[#19261E] dark:text-[#E5ECE7]"
+              >
+                {AP_REFERENCE_HUBS.map((h) => (
+                  <option key={h.name} value={h.name}>
+                    {h.name} ({h.district})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[#19261E] dark:text-[#E5ECE7] mb-1">
+                {t('addEquipment.villageLocation')}
+              </label>
+              <input
+                type="text"
+                required
+                value={village}
+                onChange={(e) => setVillage(e.target.value)}
+                placeholder="Mylavaram"
+                className="w-full p-2.5 bg-[#F7F9F7] dark:bg-[#151D18] border border-[#DCE2DC] dark:border-[#27352D] rounded-lg text-xs font-medium text-[#19261E] dark:text-[#E5ECE7]"
+              />
+            </div>
           </div>
         </div>
 
@@ -289,7 +357,9 @@ export const AddEquipmentPage: React.FC<AddEquipmentPageProps> = ({
               onChange={(e) => setOperatorIncluded(e.target.checked)}
               className="w-4 h-4 rounded text-[#1E3A2F] accent-[#1E3A2F]"
             />
-            <span className="font-medium text-[#19261E] dark:text-[#E5ECE7]">Expert Operator Included</span>
+            <span className="font-medium text-[#19261E] dark:text-[#E5ECE7]">
+              {t('addEquipment.operatorIncluded')}
+            </span>
           </label>
 
           <label className="flex items-center gap-2 p-3 bg-[#F7F9F7] dark:bg-[#151D18] rounded-lg border border-[#E2E6E2] dark:border-[#233027] cursor-pointer">
@@ -299,7 +369,9 @@ export const AddEquipmentPage: React.FC<AddEquipmentPageProps> = ({
               onChange={(e) => setFuelIncluded(e.target.checked)}
               className="w-4 h-4 rounded text-[#1E3A2F] accent-[#1E3A2F]"
             />
-            <span className="font-medium text-[#19261E] dark:text-[#E5ECE7]">Diesel / Fuel Included</span>
+            <span className="font-medium text-[#19261E] dark:text-[#E5ECE7]">
+              {t('addEquipment.fuelIncluded')}
+            </span>
           </label>
         </div>
 
@@ -309,7 +381,7 @@ export const AddEquipmentPage: React.FC<AddEquipmentPageProps> = ({
           className="w-full py-3 bg-[#1E3A2F] hover:bg-[#162E25] text-white text-xs font-semibold rounded-lg shadow-matte-sm flex items-center justify-center gap-2 transition-colors"
         >
           <Check className="w-4 h-4" />
-          <span>Publish Machinery Listing</span>
+          <span>{t('addEquipment.publishBtn')}</span>
         </button>
       </form>
     </div>

@@ -32,6 +32,10 @@
   --color-text-subtle: #68796E;
 }
 
+html {
+  font-size: 17px;
+}
+
 body {
   margin: 0;
   padding: 0;

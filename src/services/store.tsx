@@ -49,6 +49,7 @@ interface StoreContextType {
   toggleEquipmentAvailability: (equipmentId: string) => void;
   toggleBlockedDate: (equipmentId: string, dateStr: string) => void;
   toggleCompare: (equipmentId: string) => void;
+  setCompareItems: (equipmentIds: string[]) => void;
   clearCompare: () => void;
   toggleBookmark: (equipmentId: string) => void;
   markNotificationRead: (id: string) => void;
@@ -170,6 +171,166 @@ const INITIAL_REVIEWS: Review[] = [
     comment: 'Mahindra tractor handled muddy wet paddy field very easily. Driver Venkateswara arrived exactly on time at 6:30 AM.',
     createdAt: '2026-10-28T16:30:00.000Z',
   },
+  {
+    id: 'rev-3',
+    bookingId: 'bk-old-3',
+    equipmentId: 'eq-2',
+    farmerId: 'farmer-003',
+    farmerName: 'Srinivasa Rao',
+    rating: 5,
+    comment: 'John Deere 5050D pulled our heavy rotavator smoothly across 6 acres in Mangalagiri. Fuel included made billing very simple.',
+    createdAt: '2026-10-27T11:20:00.000Z',
+  },
+  {
+    id: 'rev-4',
+    bookingId: 'bk-old-4',
+    equipmentId: 'eq-3',
+    farmerId: 'farmer-004',
+    farmerName: 'Narasimha Murthy',
+    rating: 5,
+    comment: 'Track harvester worked in wet Mylavaram paddy plots without getting stuck. Minimal grain wastage and fast unloading.',
+    createdAt: '2026-10-25T15:10:00.000Z',
+  },
+  {
+    id: 'rev-5',
+    bookingId: 'bk-old-5',
+    equipmentId: 'eq-5',
+    farmerId: 'farmer-005',
+    farmerName: 'Prabhakar Reddy',
+    rating: 5,
+    comment: 'Sharp blades on the Shaktiman 7ft rotavator. Single pass gave fine soil tilth for our chilli plantation.',
+    createdAt: '2026-10-24T09:45:00.000Z',
+  },
+  {
+    id: 'rev-6',
+    bookingId: 'bk-old-6',
+    equipmentId: 'eq-6',
+    farmerId: 'farmer-006',
+    farmerName: 'Bala Krishna',
+    rating: 5,
+    comment: 'Well-maintained 9-tyne cultivator with strong springs. Worked cleanly even in hard black soil near Gollapudi.',
+    createdAt: '2026-10-22T14:00:00.000Z',
+  },
+  {
+    id: 'rev-7',
+    bookingId: 'bk-old-7',
+    equipmentId: 'eq-7',
+    farmerId: 'farmer-007',
+    farmerName: 'Satyanarayana Raju',
+    rating: 5,
+    comment: 'Uniform seed spacing and depth control for maize sowing. Owner explained calibration clearly before field start.',
+    createdAt: '2026-10-21T10:30:00.000Z',
+  },
+  {
+    id: 'rev-8',
+    bookingId: 'bk-old-8',
+    equipmentId: 'eq-8',
+    farmerId: 'farmer-008',
+    farmerName: 'Hanumantha Rao',
+    rating: 4,
+    comment: 'Quick 5000L water delivery and strong pump pressure saved our nursery crop during the dry week in Tenali.',
+    createdAt: '2026-10-20T17:15:00.000Z',
+  },
+  {
+    id: 'rev-9',
+    bookingId: 'bk-old-9',
+    equipmentId: 'eq-9',
+    farmerId: 'farmer-009',
+    farmerName: 'Ramakrishna Prasad',
+    rating: 5,
+    comment: 'Hydraulic reversible plough turned deep soil evenly without leaving ridges. Great for pre-sowing field leveling.',
+    createdAt: '2026-10-19T13:00:00.000Z',
+  },
+  {
+    id: 'rev-10',
+    bookingId: 'bk-old-10',
+    equipmentId: 'eq-10',
+    farmerId: 'farmer-010',
+    farmerName: 'Subbaraju Varma',
+    rating: 5,
+    comment: '12m folding boom covered 10 acres in just two hours with uniform mist coverage and zero nozzle clogging.',
+    createdAt: '2026-10-18T08:50:00.000Z',
+  },
+  {
+    id: 'rev-11',
+    bookingId: 'bk-old-11',
+    equipmentId: 'eq-11',
+    farmerId: 'farmer-011',
+    farmerName: 'Veerabhadra Rao',
+    rating: 5,
+    comment: 'Swaraj 855 4WD has massive pulling torque in wet black cotton soil. Operator Muralidhar was punctual and skilled.',
+    createdAt: '2026-10-17T16:20:00.000Z',
+  },
+  {
+    id: 'rev-12',
+    bookingId: 'bk-old-12',
+    equipmentId: 'eq-12',
+    farmerId: 'farmer-012',
+    farmerName: 'Anjaneyulu Goud',
+    rating: 5,
+    comment: 'Kartar 4000 harvester delivered clean threshed paddy with almost zero grain loss. Worth the full day rate.',
+    createdAt: '2026-10-16T18:00:00.000Z',
+  },
+  {
+    id: 'rev-13',
+    bookingId: 'bk-old-13',
+    equipmentId: 'eq-13',
+    farmerId: 'farmer-013',
+    farmerName: 'Madhusudhan Rao',
+    rating: 5,
+    comment: '20L battery drone covered tall sugarcane and banana borders effortlessly with accurate GPS flight path.',
+    createdAt: '2026-10-15T11:40:00.000Z',
+  },
+  {
+    id: 'rev-14',
+    bookingId: 'bk-old-14',
+    equipmentId: 'eq-14',
+    farmerId: 'farmer-014',
+    farmerName: 'Siva Nageswara Rao',
+    rating: 5,
+    comment: '8ft Maschio rotavator saved diesel and cut work time by almost 30% compared to older tillers.',
+    createdAt: '2026-10-14T15:05:00.000Z',
+  },
+  {
+    id: 'rev-15',
+    bookingId: 'bk-old-15',
+    equipmentId: 'eq-15',
+    farmerId: 'farmer-015',
+    farmerName: 'Rama Rao Chowdary',
+    rating: 4,
+    comment: 'Sturdy 3-bottom disc plough handled rocky field patches without any bend or breakdown.',
+    createdAt: '2026-10-13T12:25:00.000Z',
+  },
+  {
+    id: 'rev-16',
+    bookingId: 'bk-old-16',
+    equipmentId: 'eq-16',
+    farmerId: 'farmer-016',
+    farmerName: 'Suryanarayana',
+    rating: 5,
+    comment: 'Best air-assisted orchard sprayer for tall mango trees near Gunadala. Reached top canopy evenly.',
+    createdAt: '2026-10-12T09:15:00.000Z',
+  },
+  {
+    id: 'rev-17',
+    bookingId: 'bk-old-17',
+    equipmentId: 'eq-17',
+    farmerId: 'farmer-017',
+    farmerName: 'Govinda Raju',
+    rating: 5,
+    comment: 'Heavy duckfoot tines cleared stubborn cotton stubble cleanly in Pedakakani.',
+    createdAt: '2026-10-11T14:50:00.000Z',
+  },
+  {
+    id: 'rev-18',
+    bookingId: 'bk-old-18',
+    equipmentId: 'eq-18',
+    farmerId: 'farmer-018',
+    farmerName: 'Venkata Narayana',
+    rating: 5,
+    comment: 'Kubota MU4501 is super smooth, fuel efficient, and zero breakdown across a full 8-hour shift.',
+    createdAt: '2026-10-10T16:40:00.000Z',
+  },
 ];
 
 const INITIAL_NOTIFICATIONS: AppNotification[] = [
@@ -227,8 +388,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   });
 
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(() => {
+    const isAuthenticated = localStorage.getItem('kisan_authenticated') === 'true';
     const saved = localStorage.getItem('kisan_user');
-    return saved ? JSON.parse(saved) : DEFAULT_FARMER_USER;
+    if (isAuthenticated && saved) {
+      try {
+        return JSON.parse(saved);
+      } catch {
+        return null;
+      }
+    }
+    return null;
   });
 
   const [userRole, setUserRoleState] = useState<UserRole>(() => {
@@ -275,7 +444,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const [reviews, setReviews] = useState<Review[]>(() => {
     const saved = localStorage.getItem('kisan_reviews');
-    return saved ? JSON.parse(saved) : INITIAL_REVIEWS;
+    if (saved) {
+      try {
+        const parsed: Review[] = JSON.parse(saved);
+        const existingIds = new Set(parsed.map((r) => r.id));
+        const missingSeeds = INITIAL_REVIEWS.filter((r) => !existingIds.has(r.id));
+        return [...parsed, ...missingSeeds];
+      } catch {
+        return INITIAL_REVIEWS;
+      }
+    }
+    return INITIAL_REVIEWS;
   });
 
   const [notifications, setNotifications] = useState<AppNotification[]>(() => {
@@ -422,21 +601,48 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     village: string,
     district: string
   ): boolean => {
+    const digits = phone.replace(/\D/g, '');
+    const userId =
+      role === 'farmer'
+        ? digits.endsWith('98765')
+          ? 'farmer-001'
+          : `farmer-${digits.slice(-6) || Date.now()}`
+        : digits.endsWith('12345')
+        ? 'owner-101'
+        : `owner-${digits.slice(-6) || Date.now()}`;
+
+    const cleanVillage = village.trim() || 'Vijayawada Rural';
+    const cleanDistrict = district.trim() || 'NTR';
+
     const newUser: UserProfile = {
-      id: `usr-${Date.now()}`,
+      id: userId,
       phone,
       name: name.trim() || (role === 'farmer' ? 'Kisan Member' : 'Machinery Owner'),
       role,
-      village: village.trim() || 'Vijayawada Rural',
-      district: district.trim() || 'NTR',
+      village: cleanVillage,
+      district: cleanDistrict,
       createdAt: new Date().toISOString(),
     };
+    localStorage.setItem('kisan_authenticated', 'true');
     setCurrentUser(newUser);
     setUserRoleState(role);
+
+    // Sync base location if village is provided and userLocation is still untouched or different
+    setUserLocationState((prev) => {
+      const updated: LocationData = {
+        ...prev,
+        village: cleanVillage,
+        district: cleanDistrict,
+      };
+      localStorage.setItem('kisan_location', JSON.stringify(updated));
+      return updated;
+    });
     return true;
   };
 
   const logout = () => {
+    localStorage.removeItem('kisan_authenticated');
+    localStorage.removeItem('kisan_user');
     setCurrentUser(null);
   };
 
@@ -669,6 +875,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     });
   };
 
+  const setCompareItems = (equipmentIds: string[]) => {
+    setCompareList(Array.from(new Set(equipmentIds)).slice(0, 3));
+  };
+
   const clearCompare = () => {
     setCompareList([]);
   };
@@ -721,6 +931,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         toggleEquipmentAvailability,
         toggleBlockedDate,
         toggleCompare,
+        setCompareItems,
         clearCompare,
         toggleBookmark,
         markNotificationRead,

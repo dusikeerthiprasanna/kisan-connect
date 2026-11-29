@@ -6,6 +6,7 @@ import { Footer } from './components/layout/Footer';
 import { CompareModal } from './components/equipment/CompareModal';
 import { AskKisanRent } from './components/ai/AskKisanRent';
 import { OfflineSyncBanner } from './components/common/OfflineSyncBanner';
+import { LocationModal } from './components/common/LocationModal';
 import { HomePage } from './pages/HomePage';
 import { SearchPage } from './pages/SearchPage';
 import { EquipmentDetailsPage } from './pages/EquipmentDetailsPage';
@@ -14,17 +15,40 @@ import { OwnerDashboardPage } from './pages/OwnerDashboardPage';
 import { AddEquipmentPage } from './pages/AddEquipmentPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { AuthModal } from './pages/AuthModal';
-import { EquipmentCategory } from './types';
+import { EquipmentCategory, UserRole } from './types';
 import './i18n';
 
 function AppContent() {
-  const [currentTab, setCurrentTab] = useState<string>('home');
+  const { currentUser, userRole } = useStore();
+  const [currentTab, setCurrentTab] = useState<string>(
+    userRole === 'owner' ? 'owner-dashboard' : 'home'
+  );
   const [selectedCategory, setSelectedCategory] = useState<EquipmentCategory | 'All'>('All');
+  const [initialSearchQuery, setInitialSearchQuery] = useState<string>('');
   const [selectedEquipmentId, setSelectedEquipmentId] = useState<string | null>(null);
   const [isCompareOpen, setIsCompareOpen] = useState(false);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
+  const [isLocationOpen, setIsLocationOpen] = useState(false);
 
-  const { theme } = useStore();
+  const handleAuthSuccess = (role: UserRole) => {
+    setCurrentTab(role === 'owner' ? 'owner-dashboard' : 'home');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Startup Auth Gate: always prompt Farmer/Owner login or registration when not signed in
+  if (!currentUser) {
+    return (
+      <>
+        <OfflineSyncBanner />
+        <AuthModal
+          isOpen={true}
+          fullScreen={true}
+          onClose={() => {}}
+          onAuthSuccess={handleAuthSuccess}
+        />
+      </>
+    );
+  }
 
   const handleSelectTab = (tab: string) => {
     setCurrentTab(tab);
@@ -37,8 +61,9 @@ function AppContent() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleExploreCategory = (category?: EquipmentCategory | 'All') => {
+  const handleExploreCategory = (category?: EquipmentCategory | 'All', searchQuery = '') => {
     setSelectedCategory(category || 'All');
+    setInitialSearchQuery(searchQuery);
     setCurrentTab('explore');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -65,6 +90,7 @@ function AppContent() {
         onSelectTab={handleSelectTab}
         onOpenAuth={() => setIsAuthOpen(true)}
         onOpenCompare={() => setIsCompareOpen(true)}
+        onOpenLocation={() => setIsLocationOpen(true)}
       />
 
       {/* Main Responsive Canvas (max-w-7xl fluid layout) */}
@@ -75,6 +101,8 @@ function AppContent() {
             onNavigateToMap={() => handleSelectTab('map')}
             onSelectEquipment={handleSelectEquipment}
             onOpenAssistant={() => {}}
+            onOpenLocation={() => setIsLocationOpen(true)}
+            onOpenCompare={() => setIsCompareOpen(true)}
           />
         )}
 
@@ -82,6 +110,7 @@ function AppContent() {
           <SearchPage
             initialCategory={selectedCategory}
             initialViewMode="list"
+            initialSearchQuery={initialSearchQuery}
             onSelectEquipment={handleSelectEquipment}
             onOpenCompare={() => setIsCompareOpen(true)}
           />
@@ -101,6 +130,8 @@ function AppContent() {
             equipmentId={selectedEquipmentId}
             onBack={() => handleSelectTab('explore')}
             onBookingComplete={handleBookingComplete}
+            onSelectEquipment={handleSelectEquipment}
+            onOpenCompare={() => setIsCompareOpen(true)}
           />
         )}
 
@@ -150,8 +181,18 @@ function AppContent() {
         onSelectEquipment={handleSelectEquipment}
       />
 
+      {/* Location Picker Modal (Current GPS + Search + Regional Hubs) */}
+      <LocationModal
+        isOpen={isLocationOpen}
+        onClose={() => setIsLocationOpen(false)}
+      />
+
       {/* Phone OTP Login/Signup Modal */}
-      <AuthModal isOpen={isAuthOpen} onClose={() => setIsAuthOpen(false)} />
+      <AuthModal
+        isOpen={isAuthOpen}
+        onClose={() => setIsAuthOpen(false)}
+        onAuthSuccess={handleAuthSuccess}
+      />
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { useStore } from '../../services/store';
 import { Bell, CheckCheck, X, Clock, CheckCircle2, AlertCircle } from 'lucide-react';
 import { formatTimeAmPm, formatDateIndian } from '../../utils/date';
@@ -14,6 +15,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
   onClose,
   onNavigateToBooking,
 }) => {
+  const { t } = useTranslation();
   const { notifications, currentUser, markNotificationRead, markAllNotificationsRead } =
     useStore();
 
@@ -31,7 +33,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
       <div
         className="w-full max-w-sm sm:max-w-md bg-white dark:bg-[#171F1A] h-full shadow-matte-lg flex flex-col border-l border-[#E2E6E2] dark:border-[#233027]"
         role="dialog"
-        aria-label="Notification Center"
+        aria-label={t('notifications.title')}
       >
         {/* Header */}
         <div className="p-4 border-b border-[#E2E6E2] dark:border-[#233027] flex items-center justify-between bg-[#F7F9F7] dark:bg-[#151D18]">
@@ -40,9 +42,13 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
               <Bell className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="text-sm font-semibold text-[#19261E] dark:text-[#E5ECE7]">Notifications</h2>
+              <h2 className="text-sm font-semibold text-[#19261E] dark:text-[#E5ECE7]">
+                {t('notifications.title')}
+              </h2>
               <p className="text-xs text-[#5C6E63] dark:text-[#95A69B]">
-                {unreadCount > 0 ? `${unreadCount} unread alert${unreadCount > 1 ? 's' : ''}` : 'All caught up'}
+                {unreadCount > 0
+                  ? t('notifications.unreadAlerts', { count: unreadCount })
+                  : t('notifications.allCaughtUp')}
               </p>
             </div>
           </div>
@@ -51,16 +57,16 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
               <button
                 onClick={markAllNotificationsRead}
                 className="p-1.5 text-xs font-medium text-[#1E3A2F] dark:text-[#A8BEB1] hover:bg-[#EEF2EE] dark:hover:bg-[#1E2922] rounded-md flex items-center gap-1 transition-colors"
-                title="Mark all as read"
+                title={t('notifications.markRead')}
               >
                 <CheckCheck className="w-4 h-4" />
-                <span className="hidden sm:inline">Mark read</span>
+                <span className="hidden sm:inline">{t('notifications.markRead')}</span>
               </button>
             )}
             <button
               onClick={onClose}
               className="p-1.5 text-[#5C6E63] hover:text-[#19261E] dark:text-[#95A69B] rounded-md hover:bg-[#F0F2F0] dark:hover:bg-[#1E2922] transition-colors"
-              aria-label="Close"
+              aria-label={t('location.close')}
             >
               <X className="w-4 h-4" />
             </button>
@@ -72,9 +78,11 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
           {userNotifications.length === 0 ? (
             <div className="py-16 text-center text-[#5C6E63] dark:text-[#95A69B]">
               <Bell className="w-8 h-8 mx-auto text-[#87998E] mb-2 opacity-50" />
-              <p className="text-xs font-semibold text-[#19261E] dark:text-[#E5ECE7]">No notifications yet</p>
+              <p className="text-xs font-semibold text-[#19261E] dark:text-[#E5ECE7]">
+                {t('notifications.noNotifications')}
+              </p>
               <p className="text-xs text-[#5C6E63] dark:text-[#95A69B] mt-1">
-                Booking updates, confirmations and schedule alerts appear here.
+                {t('notifications.noNotificationsDesc')}
               </p>
             </div>
           ) : (

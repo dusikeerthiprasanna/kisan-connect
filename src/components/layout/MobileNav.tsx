@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { useStore } from '../../services/store';
 import { Home, MapPin, CalendarDays, User, PlusCircle } from 'lucide-react';
 
@@ -8,6 +9,7 @@ interface MobileNavProps {
 }
 
 export const MobileNav: React.FC<MobileNavProps> = ({ currentTab, onSelectTab }) => {
+  const { t } = useTranslation();
   const { userRole, bookings } = useStore();
 
   const pendingFarmerActions = bookings.filter(
@@ -30,10 +32,10 @@ export const MobileNav: React.FC<MobileNavProps> = ({ currentTab, onSelectTab })
               ? 'text-[#1E3A2F] dark:text-[#E5ECE7] font-semibold'
               : 'text-[#5C6E63] hover:text-[#19261E] dark:text-[#95A69B]'
           }`}
-          aria-label="Home"
+          aria-label={t('nav.home')}
         >
           <Home className={`w-4 h-4 ${currentTab === 'home' ? 'stroke-[2.2]' : 'stroke-[1.8]'}`} />
-          <span className="text-[10px] mt-0.5">Home</span>
+          <span className="text-[10px] mt-0.5 truncate max-w-[70px]">{t('nav.home')}</span>
         </button>
 
         {/* Tab 2: Map */}
@@ -44,10 +46,10 @@ export const MobileNav: React.FC<MobileNavProps> = ({ currentTab, onSelectTab })
               ? 'text-[#1E3A2F] dark:text-[#E5ECE7] font-semibold'
               : 'text-[#5C6E63] hover:text-[#19261E] dark:text-[#95A69B]'
           }`}
-          aria-label="Map"
+          aria-label={t('nav.fieldMap')}
         >
           <MapPin className={`w-4 h-4 ${currentTab === 'map' ? 'stroke-[2.2]' : 'stroke-[1.8]'}`} />
-          <span className="text-[10px] mt-0.5">Map</span>
+          <span className="text-[10px] mt-0.5 truncate max-w-[70px]">{t('nav.fieldMap')}</span>
         </button>
 
         {/* Tab 3: Bookings or Add Equipment for Owner */}
@@ -59,7 +61,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({ currentTab, onSelectTab })
                 ? 'text-[#1E3A2F] dark:text-[#E5ECE7] font-semibold'
                 : 'text-[#5C6E63] hover:text-[#19261E] dark:text-[#95A69B]'
             }`}
-            aria-label="Bookings"
+            aria-label={t('nav.myBookings')}
           >
             <div className="relative">
               <CalendarDays className={`w-4 h-4 ${currentTab === 'bookings' ? 'stroke-[2.2]' : 'stroke-[1.8]'}`} />
@@ -67,7 +69,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({ currentTab, onSelectTab })
                 <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-[#B8762E]" />
               )}
             </div>
-            <span className="text-[10px] mt-0.5">Bookings</span>
+            <span className="text-[10px] mt-0.5 truncate max-w-[70px]">{t('nav.myBookings')}</span>
           </button>
         ) : (
           <button
@@ -77,10 +79,10 @@ export const MobileNav: React.FC<MobileNavProps> = ({ currentTab, onSelectTab })
                 ? 'text-[#1E3A2F] dark:text-[#E5ECE7] font-semibold'
                 : 'text-[#5C6E63] hover:text-[#19261E] dark:text-[#95A69B]'
             }`}
-            aria-label="Add Equipment"
+            aria-label={t('nav.listMachine')}
           >
             <PlusCircle className="w-4 h-4 stroke-[1.8] text-[#1E3A2F] dark:text-[#A8BEB1]" />
-            <span className="text-[10px] mt-0.5">List Machine</span>
+            <span className="text-[10px] mt-0.5 truncate max-w-[70px]">{t('nav.listMachine')}</span>
           </button>
         )}
 
@@ -92,7 +94,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({ currentTab, onSelectTab })
               ? 'text-[#1E3A2F] dark:text-[#E5ECE7] font-semibold'
               : 'text-[#5C6E63] hover:text-[#19261E] dark:text-[#95A69B]'
           }`}
-          aria-label="Profile"
+          aria-label={t('nav.profile')}
         >
           <div className="relative">
             <User
@@ -106,8 +108,8 @@ export const MobileNav: React.FC<MobileNavProps> = ({ currentTab, onSelectTab })
               <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-[#B8762E]" />
             )}
           </div>
-          <span className="text-[10px] mt-0.5">
-            {userRole === 'owner' ? 'Hub' : 'Profile'}
+          <span className="text-[10px] mt-0.5 truncate max-w-[70px]">
+            {userRole === 'owner' ? t('nav.ownerHub') : t('nav.profile')}
           </span>
         </button>
       </div>

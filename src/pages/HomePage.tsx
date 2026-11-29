@@ -5,23 +5,27 @@ import { EquipmentCategory } from '../types';
 import { EquipmentCard } from '../components/equipment/EquipmentCard';
 import { CategoryIcon } from '../components/common/CategoryIcon';
 import { formatDateIndian } from '../utils/date';
+import { calculateDistanceKm, detectCurrentLocationWithAddress } from '../utils/geo';
 import {
   MapPin,
   Search,
-  SlidersHorizontal,
   CalendarCheck,
   ShieldCheck,
   Clock,
   ChevronRight,
   Sparkles,
+  Navigation,
+  Loader2,
+  GitCompare,
 } from 'lucide-react';
 
 interface HomePageProps {
-  onNavigateToExplore: (category?: EquipmentCategory | 'All') => void;
+  onNavigateToExplore: (category?: EquipmentCategory | 'All', searchQuery?: string) => void;
   onNavigateToMap: () => void;
   onSelectEquipment: (id: string) => void;
   onOpenAssistant: () => void;
-  onOpenFilter?: () => void;
+  onOpenLocation?: () => void;
+  onOpenCompare?: () => void;
 }
 
 const CATEGORY_CHIPS: (EquipmentCategory | 'All')[] = [
@@ -41,18 +45,33 @@ export const HomePage: React.FC<HomePageProps> = ({
   onNavigateToExplore,
   onNavigateToMap,
   onSelectEquipment,
+  onOpenLocation,
+  onOpenCompare,
 }) => {
   const { t } = useTranslation();
-  const { equipment, userLocation, bookings } = useStore();
+  const { equipment, userLocation, setUserLocation, bookings, compareList } = useStore();
   const [selectedCategory, setSelectedCategory] = useState<EquipmentCategory | 'All'>('All');
   const [quickSearch, setQuickSearch] = useState('');
+  const [isDetecting, setIsDetecting] = useState(false);
+
+  const handleQuickDetectGps = async () => {
+    setIsDetecting(true);
+    try {
+      const detected = await detectCurrentLocationWithAddress();
+      setUserLocation(detected);
+    } catch {
+      onOpenLocation?.();
+    } finally {
+      setIsDetecting(false);
+    }
+  };
 
   // Check for upcoming booking
   const upcomingBooking = bookings.find(
     (b) => b.status === 'Confirmed' || b.status === 'Approved'
   );
 
-  // Filter nearby equipment based on active chip & quickSearch
+  // Filter & sort nearby equipment by distance
   const nearbyEquipment = equipment
     .filter((eq) => {
       if (selectedCategory !== 'All' && eq.category !== selectedCategory) return false;
@@ -61,16 +80,25 @@ export const HomePage: React.FC<HomePageProps> = ({
         return (
           eq.name.toLowerCase().includes(q) ||
           eq.category.toLowerCase().includes(q) ||
-          eq.brand.toLowerCase().includes(q)
+          eq.brand.toLowerCase().includes(q) ||
+          eq.ownerName.toLowerCase().includes(q) ||
+          eq.location.village.toLowerCase().includes(q) ||
+          eq.location.district.toLowerCase().includes(q) ||
+          (eq.location.pincode || '').includes(q)
         );
       }
       return true;
+    })
+    .sort((a, b) => {
+      const dA = calculateDistanceKm(userLocation.lat, userLocation.lng, a.location.lat, a.location.lng);
+      const dB = calculateDistanceKm(userLocation.lat, userLocation.lng, b.location.lat, b.location.lng);
+      return dA - dB;
     })
     .slice(0, 8);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onNavigateToExplore(selectedCategory);
+    onNavigateToExplore(selectedCategory, quickSearch);
   };
 
   return (
@@ -78,19 +106,44 @@ export const HomePage: React.FC<HomePageProps> = ({
       {/* 1. Professional Matte Hero Section */}
       <section className="bg-[#1E3A2F] dark:bg-[#16251E] text-white rounded-2xl p-6 sm:p-8 lg:p-10 border border-[#2B4E3E] dark:border-[#223329] shadow-matte-lg relative overflow-hidden">
         <div className="max-w-3xl space-y-5">
-          {/* Location Badge */}
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-white/10 text-xs font-medium text-[#D2E2D6] border border-white/15">
-            <MapPin className="w-3.5 h-3.5 text-[#E5ECE7]" strokeWidth={1.8} />
-            <span>Serving mandals in {userLocation.village || 'Mylavaram'}, Andhra Pradesh</span>
+          {/* Interactive Location & Current GPS Strip */}
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={onOpenLocation}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white/10 hover:bg-white/15 text-xs font-medium text-[#D2E2D6] border border-white/15 transition-colors"
+            >
+              <MapPin className="w-3.5 h-3.5 text-[#E5ECE7]" strokeWidth={1.8} />
+              <span>
+                {t('location.servingMandals', {
+                  village: userLocation.village || 'Vijayawada',
+                  district: userLocation.district || 'NTR',
+                })}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleQuickDetectGps}
+              disabled={isDetecting}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#B8762E] hover:bg-[#9E6424] disabled:opacity-70 text-xs font-semibold text-white transition-colors shadow-matte-sm"
+            >
+              {isDetecting ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Navigation className="w-3.5 h-3.5" />
+              )}
+              <span>{isDetecting ? t('location.detecting') : t('location.useCurrentLocation')}</span>
+            </button>
           </div>
 
           {/* Headline */}
           <div className="space-y-2">
             <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white leading-tight">
-              Farm Equipment Rental Network
+              {t('hero.title')}
             </h1>
             <p className="text-sm sm:text-base text-[#C2D4C7] max-w-2xl leading-relaxed">
-              Connect directly with verified equipment owners across Krishna, Guntur & NTR districts. Reserve tractors, combine harvesters, and precision sprayers with live availability.
+              {t('hero.subtitle')}
             </p>
           </div>
 
@@ -105,7 +158,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 type="text"
                 value={quickSearch}
                 onChange={(e) => setQuickSearch(e.target.value)}
-                placeholder="Search tractor (e.g. 50 HP, John Deere), sprayer, harvester..."
+                placeholder={t('hero.searchPlaceholder')}
                 className="w-full py-2.5 px-3 text-xs sm:text-sm bg-transparent text-[#19261E] dark:text-[#E5ECE7] placeholder:text-[#87998E] focus:outline-none"
               />
             </div>
@@ -114,7 +167,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               type="submit"
               className="px-5 py-2.5 bg-[#B8762E] hover:bg-[#9E6424] text-white text-xs sm:text-sm font-semibold rounded-lg shadow-matte-sm transition-colors shrink-0 flex items-center justify-center gap-2"
             >
-              <span>Search Machinery</span>
+              <span>{t('hero.searchMachinery')}</span>
             </button>
           </form>
 
@@ -122,15 +175,15 @@ export const HomePage: React.FC<HomePageProps> = ({
           <div className="pt-2 flex flex-wrap items-center gap-y-2 gap-x-6 text-xs text-[#A8BEB1]">
             <div className="flex items-center gap-1.5">
               <ShieldCheck className="w-3.5 h-3.5 text-white" strokeWidth={1.8} />
-              <span>100% Verified Machinery</span>
+              <span>{t('hero.verifiedMachinery')}</span>
             </div>
             <div className="flex items-center gap-1.5">
               <Clock className="w-3.5 h-3.5 text-white" strokeWidth={1.8} />
-              <span>Live Calendar Availability</span>
+              <span>{t('hero.liveCalendar')}</span>
             </div>
             <div className="flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5 text-white" strokeWidth={1.8} />
-              <span>Transparent Rates (hr / day)</span>
+              <span>{t('hero.transparentRates')}</span>
             </div>
           </div>
         </div>
@@ -146,14 +199,18 @@ export const HomePage: React.FC<HomePageProps> = ({
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-[#785623] dark:text-[#DDB278]">
-                  Upcoming Reservation ({upcomingBooking.status})
+                  {t('hero.upcomingReservation')} ({t(`status.${upcomingBooking.status}`)})
                 </span>
               </div>
               <h3 className="text-sm font-semibold text-[#19261E] dark:text-[#E5ECE7]">
                 {upcomingBooking.equipmentName}
               </h3>
               <p className="text-xs text-[#5C6E63] dark:text-[#95A69B]">
-                Scheduled for {formatDateIndian(upcomingBooking.startDate)} · {upcomingBooking.quantity} {upcomingBooking.hoursOrDaysType}
+                {t('hero.scheduledFor', {
+                  date: formatDateIndian(upcomingBooking.startDate),
+                  qty: upcomingBooking.quantity,
+                  unit: t(`booking.${upcomingBooking.hoursOrDaysType}`),
+                })}
               </p>
             </div>
           </div>
@@ -162,7 +219,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             onClick={() => onSelectEquipment(upcomingBooking.equipmentId)}
             className="px-3.5 py-1.5 bg-white dark:bg-[#2A2319] hover:bg-[#F2ECE1] text-[#785623] dark:text-[#DDB278] text-xs font-semibold rounded-md border border-[#E0D0B8] dark:border-[#473B2A] transition-colors shrink-0 self-start sm:self-auto"
           >
-            View Details
+            {t('hero.viewDetails')}
           </button>
         </div>
       )}
@@ -171,13 +228,13 @@ export const HomePage: React.FC<HomePageProps> = ({
       <section className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold text-[#19261E] dark:text-[#E5ECE7] uppercase tracking-wider">
-            Machinery Categories
+            {t('home.machineryCategories')}
           </h2>
           <button
             onClick={() => onNavigateToExplore('All')}
             className="text-xs font-medium text-[#1E3A2F] dark:text-[#A8BEB1] hover:underline flex items-center gap-1"
           >
-            <span>Browse all categories</span>
+            <span>{t('home.browseAll')}</span>
             <ChevronRight className="w-3.5 h-3.5" />
           </button>
         </div>
@@ -196,7 +253,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                     : 'bg-white dark:bg-[#171F1A] text-[#5C6E63] dark:text-[#95A69B] border-[#E2E6E2] dark:border-[#233027] hover:bg-[#F4F6F4] dark:hover:bg-[#1E2922]'
                 }`}
               >
-                {cat === 'All' ? 'All Machinery' : cat}
+                {t(`categories.${cat}`)}
               </button>
             );
           })}
@@ -206,10 +263,10 @@ export const HomePage: React.FC<HomePageProps> = ({
       {/* 4. Responsive 4-Column Category Highlight Cards */}
       <section className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
         {[
-          { cat: 'Tractor' as EquipmentCategory, label: 'Tractors', desc: '45 - 55 HP, rotavator compatible' },
-          { cat: 'Harvester' as EquipmentCategory, label: 'Combine Harvesters', desc: 'Paddy & grain cutting with straw walker' },
-          { cat: 'Drone Sprayer' as EquipmentCategory, label: 'Agricultural Drones', desc: '10L - 16L precision spraying' },
-          { cat: 'Rotavator' as EquipmentCategory, label: 'Rotavators & Tillers', desc: 'Primary & secondary tillage' },
+          { cat: 'Tractor' as EquipmentCategory, label: t('home.tractors'), desc: t('home.tractorsDesc') },
+          { cat: 'Harvester' as EquipmentCategory, label: t('home.harvesters'), desc: t('home.harvestersDesc') },
+          { cat: 'Drone Sprayer' as EquipmentCategory, label: t('home.drones'), desc: t('home.dronesDesc') },
+          { cat: 'Rotavator' as EquipmentCategory, label: t('home.rotavators'), desc: t('home.rotavatorsDesc') },
         ].map((item) => (
           <button
             key={item.cat}
@@ -237,10 +294,10 @@ export const HomePage: React.FC<HomePageProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
           <div>
             <h2 className="text-base sm:text-lg font-semibold text-[#19261E] dark:text-[#E5ECE7] tracking-tight">
-              Machinery Available Near You
+              {t('home.nearbyTitle')}
             </h2>
             <p className="text-xs text-[#5C6E63] dark:text-[#95A69B]">
-              Verified equipment within 30 km of {userLocation.village || 'Mylavaram'}
+              {t('location.withinKmOf', { village: userLocation.village || 'Vijayawada' })}
             </p>
           </div>
 
@@ -250,14 +307,14 @@ export const HomePage: React.FC<HomePageProps> = ({
               className="text-xs font-medium text-[#1E3A2F] dark:text-[#A8BEB1] hover:underline flex items-center gap-1"
             >
               <MapPin className="w-3.5 h-3.5" />
-              <span>View Map</span>
+              <span>{t('home.viewMap')}</span>
             </button>
             <span className="text-[#DCE2DC]">·</span>
             <button
               onClick={() => onNavigateToExplore(selectedCategory)}
               className="text-xs font-semibold text-[#1E3A2F] dark:text-[#A8BEB1] hover:underline flex items-center gap-0.5"
             >
-              <span>See all listings</span>
+              <span>{t('home.seeAll')}</span>
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -266,14 +323,12 @@ export const HomePage: React.FC<HomePageProps> = ({
         {nearbyEquipment.length === 0 ? (
           <div className="bg-white dark:bg-[#171F1A] rounded-xl border border-[#E2E6E2] dark:border-[#233027] p-10 text-center space-y-3">
             <CategoryIcon category="Tractor" size="lg" className="mx-auto" />
-            <p className="text-xs text-[#5C6E63] dark:text-[#95A69B]">
-              No machinery found matching this category.
-            </p>
+            <p className="text-xs text-[#5C6E63] dark:text-[#95A69B]">{t('home.noMatch')}</p>
             <button
               onClick={() => setSelectedCategory('All')}
               className="px-4 py-2 bg-[#1E3A2F] text-white text-xs font-medium rounded-md"
             >
-              Show all machinery
+              {t('home.showAll')}
             </button>
           </div>
         ) : (
@@ -288,6 +343,23 @@ export const HomePage: React.FC<HomePageProps> = ({
           </div>
         )}
       </section>
+
+      {compareList.length > 0 && onOpenCompare && (
+        <div className="fixed bottom-20 md:bottom-6 left-4 md:left-6 z-30 bg-[#1E3A2F] text-white px-4 py-2.5 rounded-lg shadow-matte-lg flex items-center gap-3 border border-[#2D5443]">
+          <div className="flex items-center gap-2">
+            <GitCompare className="w-4 h-4 text-[#D2924A]" />
+            <span className="text-xs font-medium">
+              {t('searchPage.selectedCount', { count: compareList.length })}
+            </span>
+          </div>
+          <button
+            onClick={onOpenCompare}
+            className="px-3 py-1 bg-[#B8762E] hover:bg-[#9E6424] text-white text-xs font-semibold rounded-md shadow-matte-sm transition-colors"
+          >
+            {t('searchPage.compareNow')}
+          </button>
+        </div>
+      )}
     </div>
   );
 };

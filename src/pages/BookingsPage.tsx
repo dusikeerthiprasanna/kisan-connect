@@ -6,16 +6,7 @@ import { formatDateIndian } from '../utils/date';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { ReviewModal } from '../components/booking/ReviewModal';
 import { processRazorpayPayment } from '../services/payment';
-import {
-  CalendarDays,
-  CreditCard,
-  Star,
-  Clock,
-  ArrowRight,
-  ShieldCheck,
-  Ban,
-  CheckCircle2,
-} from 'lucide-react';
+import { CalendarDays, CreditCard, Star, Clock, AlertCircle } from 'lucide-react';
 
 interface BookingsPageProps {
   onSelectEquipment: (id: string) => void;
@@ -26,12 +17,15 @@ export const BookingsPage: React.FC<BookingsPageProps> = ({
   onSelectEquipment,
   onExplore,
 }) => {
+  const { t } = useTranslation();
   const { bookings, currentUser, updateBookingStatus, confirmBookingPayment, isOnline } =
     useStore();
 
   const [activeTab, setActiveTab] = useState<'Upcoming' | 'Completed' | 'Cancelled'>('Upcoming');
   const [selectedBookingForReview, setSelectedBookingForReview] = useState<Booking | null>(null);
   const [payingBookingId, setPayingBookingId] = useState<string | null>(null);
+  const [confirmCancelId, setConfirmCancelId] = useState<string | null>(null);
+  const [paymentError, setPaymentError] = useState<string | null>(null);
 
   const myBookings = bookings.filter(
     (b) => !currentUser || b.farmerId === currentUser.id
@@ -51,6 +45,7 @@ export const BookingsPage: React.FC<BookingsPageProps> = ({
   });
 
   const handlePayNow = async (booking: Booking, simulate = false) => {
+    setPaymentError(null);
     setPayingBookingId(booking.id);
     const advanceAmount = Math.round(booking.totalPrice * 0.2);
 
@@ -69,7 +64,7 @@ export const BookingsPage: React.FC<BookingsPageProps> = ({
             confirmBookingPayment(booking.id, paymentId);
           },
           onFailure: (err) => {
-            alert(`Payment could not be completed: ${err.message || 'Cancelled'}`);
+            setPaymentError(`Payment could not be completed: ${err.message || 'Cancelled'}`);
           },
         });
       }
@@ -78,10 +73,10 @@ export const BookingsPage: React.FC<BookingsPageProps> = ({
     }
   };
 
-  const handleCancelBooking = (bookingId: string) => {
-    if (confirm('Are you sure you want to cancel this reservation?')) {
-      updateBookingStatus(bookingId, 'Cancelled');
-    }
+  const tabLabel = (tab: 'Upcoming' | 'Completed' | 'Cancelled') => {
+    if (tab === 'Upcoming') return t('bookingsPage.upcoming');
+    if (tab === 'Completed') return t('bookingsPage.completed');
+    return t('bookingsPage.cancelled');
   };
 
   return (
@@ -90,14 +85,14 @@ export const BookingsPage: React.FC<BookingsPageProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-[#19261E] dark:text-[#E5ECE7] tracking-tight">
-            My Reservations
+            {t('bookingsPage.title')}
           </h1>
           <p className="text-xs sm:text-sm text-[#5C6E63] dark:text-[#95A69B]">
-            Track machinery requests, payment status and field job records
+            {t('bookingsPage.subtitle')}
           </p>
         </div>
 
-        {/* 3 Tabs: Upcoming, Completed, Cancelled */}
+        {/* 3 Tabs */}
         <div className="flex items-center p-1 bg-[#EEF2EE] dark:bg-[#1A2620] rounded-lg text-xs font-medium border border-[#DCE4DC] dark:border-[#27372D] self-start sm:self-auto">
           {(['Upcoming', 'Completed', 'Cancelled'] as const).map((tab) => (
             <button
@@ -109,27 +104,34 @@ export const BookingsPage: React.FC<BookingsPageProps> = ({
                   : 'text-[#5C6E63] hover:text-[#19261E] dark:text-[#95A69B]'
               }`}
             >
-              {tab}
+              {tabLabel(tab)}
             </button>
           ))}
         </div>
       </div>
+
+      {paymentError && (
+        <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 rounded-lg text-xs flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{paymentError}</span>
+        </div>
+      )}
 
       {/* Bookings Feed Grid */}
       {filteredBookings.length === 0 ? (
         <div className="bg-white dark:bg-[#171F1A] rounded-xl border border-[#E2E6E2] dark:border-[#233027] p-12 text-center space-y-3 shadow-matte-sm">
           <CalendarDays className="w-10 h-10 mx-auto text-[#5C6E63] opacity-60" />
           <h3 className="text-base font-semibold text-[#19261E] dark:text-[#E5ECE7]">
-            No {activeTab.toLowerCase()} reservations
+            {t('bookingsPage.noReservations', { tab: tabLabel(activeTab).toLowerCase() })}
           </h3>
           <p className="text-xs text-[#5C6E63] dark:text-[#95A69B] max-w-sm mx-auto">
-            Book verified tractors, harvesters, or sprayers for upcoming field tasks.
+            {t('bookingsPage.emptyDesc')}
           </p>
           <button
             onClick={onExplore}
             className="px-4 py-2 bg-[#1E3A2F] text-white text-xs font-semibold rounded-md shadow-matte-sm hover:bg-[#162E25] transition-colors"
           >
-            Find Machinery
+            {t('bookingsPage.findMachinery')}
           </button>
         </div>
       ) : (
@@ -157,7 +159,7 @@ export const BookingsPage: React.FC<BookingsPageProps> = ({
                       </div>
                       <div>
                         <span className="text-[10px] font-semibold text-[#5C6E63] dark:text-[#95A69B] uppercase block">
-                          {b.equipmentCategory}
+                          {t(`categories.${b.equipmentCategory}`)}
                         </span>
                         <h3
                           onClick={() => onSelectEquipment(b.equipmentId)}
@@ -174,21 +176,27 @@ export const BookingsPage: React.FC<BookingsPageProps> = ({
                   {/* Details Strip */}
                   <div className="grid grid-cols-3 gap-2 text-xs py-2.5 px-3 bg-[#F9FAF9] dark:bg-[#151D18] rounded-lg border border-[#E2E6E2]/80 dark:border-[#233027]">
                     <div>
-                      <span className="text-[10px] text-[#5C6E63] dark:text-[#95A69B] block">Dates</span>
+                      <span className="text-[10px] text-[#5C6E63] dark:text-[#95A69B] block">
+                        {t('bookingsPage.dates')}
+                      </span>
                       <span className="font-semibold text-[#19261E] dark:text-[#E5ECE7] text-[11px]">
                         {formatDateIndian(b.startDate)}
                       </span>
                     </div>
 
                     <div>
-                      <span className="text-[10px] text-[#5C6E63] dark:text-[#95A69B] block">Duration</span>
+                      <span className="text-[10px] text-[#5C6E63] dark:text-[#95A69B] block">
+                        {t('bookingsPage.duration')}
+                      </span>
                       <span className="font-semibold text-[#19261E] dark:text-[#E5ECE7] text-[11px]">
-                        {b.quantity} {b.hoursOrDaysType}
+                        {b.quantity} {t(`booking.${b.hoursOrDaysType}`)}
                       </span>
                     </div>
 
                     <div className="text-right">
-                      <span className="text-[10px] text-[#5C6E63] dark:text-[#95A69B] block">Total</span>
+                      <span className="text-[10px] text-[#5C6E63] dark:text-[#95A69B] block">
+                        {t('bookingsPage.total')}
+                      </span>
                       <span className="font-bold text-[#1E3A2F] dark:text-[#A8BEB1] font-mono text-xs">
                         Rs {b.totalPrice}
                       </span>
@@ -199,8 +207,12 @@ export const BookingsPage: React.FC<BookingsPageProps> = ({
                   {isAwaitingPayment && (
                     <div className="p-3 bg-[#FAF5ED] dark:bg-[#1F1B14] rounded-lg border border-[#E8DDCC] dark:border-[#382F22] space-y-2 text-xs">
                       <div className="flex items-center gap-1.5 text-[#785623] dark:text-[#DDB278] font-medium">
-                        <Clock className="w-3.5 h-3.5" />
-                        <span>Owner approved. Pay 20% advance token (Rs {Math.round(b.totalPrice * 0.2)}) to confirm slot.</span>
+                        <Clock className="w-3.5 h-3.5 shrink-0" />
+                        <span>
+                          {t('bookingsPage.ownerApprovedAlert', {
+                            amount: Math.round(b.totalPrice * 0.2),
+                          })}
+                        </span>
                       </div>
 
                       <div className="flex items-center gap-2">
@@ -210,7 +222,7 @@ export const BookingsPage: React.FC<BookingsPageProps> = ({
                           className="flex-1 py-1.5 bg-[#1E3A2F] hover:bg-[#162E25] text-white text-xs font-semibold rounded-md shadow-matte-sm flex items-center justify-center gap-1.5 transition-colors"
                         >
                           <CreditCard className="w-3.5 h-3.5" />
-                          <span>Pay with Razorpay</span>
+                          <span>{t('bookingsPage.payRazorpay')}</span>
                         </button>
 
                         <button
@@ -218,7 +230,7 @@ export const BookingsPage: React.FC<BookingsPageProps> = ({
                           disabled={payingBookingId === b.id}
                           className="px-3 py-1.5 bg-white dark:bg-[#282114] text-[#785623] dark:text-[#DDB278] border border-[#E0D0B8] dark:border-[#423420] rounded-md text-xs font-medium"
                         >
-                          Demo Pay
+                          {t('bookingsPage.demoPay')}
                         </button>
                       </div>
                     </div>
@@ -228,29 +240,47 @@ export const BookingsPage: React.FC<BookingsPageProps> = ({
                 {/* Bottom Row */}
                 <div className="flex items-center justify-between text-xs pt-2 border-t border-[#E2E6E2]/80 dark:border-[#233027]">
                   <span className="text-[11px] text-[#5C6E63] dark:text-[#95A69B]">
-                    Owner: {b.ownerName}
+                    {t('bookingsPage.owner')}: {b.ownerName}
                   </span>
 
                   <div className="flex items-center gap-2">
-                    {/* Rate & Review Button */}
                     {isCompleted && !b.reviewed && (
                       <button
                         onClick={() => setSelectedBookingForReview(b)}
                         className="px-2.5 py-1 bg-[#B8762E] hover:bg-[#9E6424] text-white text-xs font-medium rounded-md shadow-matte-sm flex items-center gap-1"
                       >
                         <Star className="w-3 h-3 fill-white" />
-                        <span>Review</span>
+                        <span>{t('bookingsPage.review')}</span>
                       </button>
                     )}
 
-                    {/* Cancel Button */}
                     {(b.status === 'Pending' || b.status === 'Approved') && (
-                      <button
-                        onClick={() => handleCancelBooking(b.id)}
-                        className="text-xs text-rose-600 hover:underline font-medium"
-                      >
-                        Cancel
-                      </button>
+                      confirmCancelId === b.id ? (
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            onClick={() => {
+                              updateBookingStatus(b.id, 'Cancelled');
+                              setConfirmCancelId(null);
+                            }}
+                            className="px-2 py-0.5 bg-rose-600 text-white rounded text-[11px] font-semibold"
+                          >
+                            {t('bookingsPage.cancel')}
+                          </button>
+                          <button
+                            onClick={() => setConfirmCancelId(null)}
+                            className="text-[11px] text-[#5C6E63]"
+                          >
+                            ✕
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          onClick={() => setConfirmCancelId(b.id)}
+                          className="text-xs text-rose-600 hover:underline font-medium"
+                        >
+                          {t('bookingsPage.cancel')}
+                        </button>
+                      )
                     )}
                   </div>
                 </div>

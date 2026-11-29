@@ -1,8 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
+import { useTranslation } from 'react-i18next';
 import { Equipment } from '../../types';
 import { useStore } from '../../services/store';
-import { calculateDistanceKm, AP_REFERENCE_HUBS, getCurrentPositionAsync } from '../../utils/geo';
+import {
+  calculateDistanceKm,
+  AP_REFERENCE_HUBS,
+  detectCurrentLocationWithAddress,
+} from '../../utils/geo';
 import {
   Navigation,
   MapPin,
@@ -11,8 +16,8 @@ import {
   ChevronUp,
   ChevronDown,
   GitCompare,
-  ArrowRight,
   Loader2,
+  X,
 } from 'lucide-react';
 
 interface EquipmentMapProps {
@@ -26,6 +31,7 @@ export const EquipmentMap: React.FC<EquipmentMapProps> = ({
   onSelectEquipment,
   onOpenCompare,
 }) => {
+  const { t } = useTranslation();
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const markersLayerRef = useRef<L.LayerGroup | null>(null);
@@ -34,6 +40,7 @@ export const EquipmentMap: React.FC<EquipmentMapProps> = ({
   const { userLocation, setUserLocation, compareList } = useStore();
   const [selectedEquipment, setSelectedEquipment] = useState<Equipment | null>(null);
   const [isLocating, setIsLocating] = useState(false);
+  const [gpsError, setGpsError] = useState<string | null>(null);
   const [isSheetExpanded, setIsSheetExpanded] = useState(false);
   const [sortBy, setSortBy] = useState<'nearest' | 'cheapest' | 'rating'>('nearest');
   const [mapSearch, setMapSearch] = useState('');
@@ -74,8 +81,11 @@ export const EquipmentMap: React.FC<EquipmentMapProps> = ({
 
     map.setView([userLocation.lat, userLocation.lng], map.getZoom() || 12);
 
+    const popupHtml = `<b>${t('map.youAreHere')}</b><br/>${userLocation.village}${userLocation.district ? `, ${userLocation.district}` : ''}`;
+
     if (userMarkerRef.current) {
       userMarkerRef.current.setLatLng([userLocation.lat, userLocation.lng]);
+      userMarkerRef.current.setPopupContent(popupHtml);
     } else {
       const userDotIcon = L.divIcon({
         className: 'user-pulse-marker',
@@ -94,9 +104,9 @@ export const EquipmentMap: React.FC<EquipmentMapProps> = ({
         zIndexOffset: 1000,
       })
         .addTo(map)
-        .bindPopup(`<b>You are here</b><br/>${userLocation.village}`);
+        .bindPopup(popupHtml);
     }
-  }, [userLocation]);
+  }, [userLocation, t]);
 
   // Update Equipment Markers
   useEffect(() => {
@@ -132,19 +142,15 @@ export const EquipmentMap: React.FC<EquipmentMapProps> = ({
     });
   }, [equipmentList, selectedEquipment]);
 
-  // Geolocation trigger
+  // Geolocation + Reverse Geocoding trigger
   const handleGPS = async () => {
     setIsLocating(true);
+    setGpsError(null);
     try {
-      const pos = await getCurrentPositionAsync();
-      setUserLocation({
-        lat: pos.lat,
-        lng: pos.lng,
-        village: 'GPS Detected Location',
-        district: 'Current Location',
-      });
-    } catch {
-      alert('Could not acquire GPS position. Showing reference hub.');
+      const detected = await detectCurrentLocationWithAddress();
+      setUserLocation(detected);
+    } catch (err: any) {
+      setGpsError(err?.message || 'Could not acquire GPS position.');
     } finally {
       setIsLocating(false);
     }
@@ -155,7 +161,13 @@ export const EquipmentMap: React.FC<EquipmentMapProps> = ({
     .filter((eq) => {
       if (!mapSearch.trim()) return true;
       const q = mapSearch.toLowerCase();
-      return eq.name.toLowerCase().includes(q) || eq.category.toLowerCase().includes(q);
+      return (
+        eq.name.toLowerCase().includes(q) ||
+        eq.category.toLowerCase().includes(q) ||
+        eq.ownerName.toLowerCase().includes(q) ||
+        eq.location.village.toLowerCase().includes(q) ||
+        eq.location.district.toLowerCase().includes(q)
+      );
     })
     .sort((a, b) => {
       const distA = calculateDistanceKm(userLocation.lat, userLocation.lng, a.location.lat, a.location.lng);
@@ -178,7 +190,7 @@ export const EquipmentMap: React.FC<EquipmentMapProps> = ({
               type="text"
               value={mapSearch}
               onChange={(e) => setMapSearch(e.target.value)}
-              placeholder="Search field map for machinery..."
+              placeholder={t('map.searchPlaceholder')}
               className="w-full text-xs font-medium bg-transparent text-[#19261E] dark:text-[#E5ECE7] focus:outline-none"
             />
           </div>
@@ -187,8 +199,8 @@ export const EquipmentMap: React.FC<EquipmentMapProps> = ({
           <button
             onClick={handleGPS}
             disabled={isLocating}
-            className="p-2.5 bg-[#1E3A2F] text-white rounded-lg shadow-matte-sm hover:bg-[#162E25] transition-colors flex items-center justify-center shrink-0"
-            title="Locate with GPS"
+            className="p-2.5 bg-[#1E3A2F] text-white rounded-lg shadow-matte-sm hover:bg-[#162E25] transition-colors flex items-center justify-center shrink-0 disabled:opacity-60"
+            title={t('map.locateGps')}
           >
             {isLocating ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -199,15 +211,23 @@ export const EquipmentMap: React.FC<EquipmentMapProps> = ({
 
           {/* Hub Dropdown */}
           <select
-            value={userLocation.village}
+            value={
+              AP_REFERENCE_HUBS.some((h) => h.name === userLocation.village)
+                ? userLocation.village
+                : ''
+            }
             onChange={(e) => {
               const hub = AP_REFERENCE_HUBS.find((h) => h.name === e.target.value);
               if (hub) {
+                setGpsError(null);
                 setUserLocation({ lat: hub.lat, lng: hub.lng, village: hub.name, district: hub.district });
               }
             }}
-            className="bg-white/95 dark:bg-[#171F1A]/95 backdrop-blur-md px-3 py-2 rounded-lg border border-[#E2E6E2] dark:border-[#233027] text-xs font-medium text-[#19261E] dark:text-[#E5ECE7] shadow-matte-sm cursor-pointer shrink-0"
+            className="bg-white/95 dark:bg-[#171F1A]/95 backdrop-blur-md px-3 py-2 rounded-lg border border-[#E2E6E2] dark:border-[#233027] text-xs font-medium text-[#19261E] dark:text-[#E5ECE7] shadow-matte-sm cursor-pointer shrink-0 max-w-[140px] truncate"
           >
+            {!AP_REFERENCE_HUBS.some((h) => h.name === userLocation.village) && (
+              <option value="">{userLocation.village}</option>
+            )}
             {AP_REFERENCE_HUBS.map((h) => (
               <option key={h.name} value={h.name}>
                 {h.name}
@@ -215,10 +235,63 @@ export const EquipmentMap: React.FC<EquipmentMapProps> = ({
             ))}
           </select>
         </div>
+
+        {gpsError && (
+          <div className="pointer-events-auto max-w-md bg-rose-50 dark:bg-rose-950/90 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 px-3 py-1.5 rounded-lg text-xs flex items-center justify-between gap-2 shadow-matte-sm">
+            <span>{gpsError}</span>
+            <button onClick={() => setGpsError(null)} className="p-0.5 hover:opacity-75">
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Full-width Map Container */}
       <div ref={mapContainerRef} className="w-full h-full z-10" />
+
+      {/* Selected Marker Preview Card (View & Book) */}
+      {selectedEquipment && (
+        <div className="absolute bottom-[232px] left-3 right-3 sm:left-auto sm:right-4 sm:w-80 z-30 bg-white dark:bg-[#171F1A] rounded-xl border border-[#E2E6E2] dark:border-[#233027] shadow-matte-lg p-3 flex items-center gap-3 animate-in fade-in duration-150">
+          <img
+            src={selectedEquipment.images[0]}
+            alt={selectedEquipment.name}
+            className="w-16 h-16 rounded-lg object-cover shrink-0 border border-[#E2E6E2] dark:border-[#233027]"
+          />
+          <div className="flex-1 min-w-0">
+            <div className="flex items-start justify-between gap-1">
+              <h4 className="text-xs font-bold text-[#19261E] dark:text-[#E5ECE7] truncate">
+                {selectedEquipment.name}
+              </h4>
+              <button
+                onClick={() => setSelectedEquipment(null)}
+                className="p-0.5 text-[#5C6E63] hover:text-[#19261E]"
+                aria-label={t('location.close')}
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+            <p className="text-[11px] text-[#5C6E63] dark:text-[#95A69B] truncate">
+              {t('equipmentCard.owner')}: {selectedEquipment.ownerName} · {selectedEquipment.location.village}
+            </p>
+            <div className="flex items-center justify-between gap-2 mt-1.5">
+              <span className="text-xs font-bold font-mono text-[#1E3A2F] dark:text-[#A8BEB1]">
+                Rs {selectedEquipment.pricePerHour}{t('equipmentCard.perHr')} · {calculateDistanceKm(
+                  userLocation.lat,
+                  userLocation.lng,
+                  selectedEquipment.location.lat,
+                  selectedEquipment.location.lng
+                )} km
+              </span>
+              <button
+                onClick={() => onSelectEquipment(selectedEquipment.id)}
+                className="px-2.5 py-1 bg-[#B8762E] hover:bg-[#9E6424] text-white text-[11px] font-semibold rounded-md shadow-matte-sm shrink-0"
+              >
+                {t('map.viewAndBook')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Expandable Bottom Sheet / Drawer */}
       <div
@@ -237,10 +310,10 @@ export const EquipmentMap: React.FC<EquipmentMapProps> = ({
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-xs sm:text-sm font-semibold text-[#19261E] dark:text-[#E5ECE7] leading-none">
-                {sortedEquipment.length} machines available in this cluster
+                {t('map.machinesInCluster', { count: sortedEquipment.length })}
               </h3>
               <p className="text-[11px] text-[#5C6E63] dark:text-[#95A69B] mt-0.5">
-                Around {userLocation.village || 'Mylavaram'}
+                {t('location.around', { village: userLocation.village || 'Mylavaram' })}
               </p>
             </div>
 
@@ -254,7 +327,7 @@ export const EquipmentMap: React.FC<EquipmentMapProps> = ({
                   className="px-2.5 py-1 text-xs font-semibold text-white bg-[#1E3A2F] rounded-md flex items-center gap-1 shadow-matte-sm"
                 >
                   <GitCompare className="w-3.5 h-3.5" />
-                  <span>Compare ({compareList.length})</span>
+                  <span>{t('nav.compare')} ({compareList.length})</span>
                 </button>
               )}
               {isSheetExpanded ? (
@@ -274,13 +347,17 @@ export const EquipmentMap: React.FC<EquipmentMapProps> = ({
                   e.stopPropagation();
                   setSortBy(mode);
                 }}
-                className={`px-2.5 py-0.5 rounded text-[11px] font-medium capitalize transition-colors border ${
+                className={`px-2.5 py-0.5 rounded text-[11px] font-medium transition-colors border ${
                   sortBy === mode
                     ? 'bg-[#1E3A2F] text-white border-[#1E3A2F]'
                     : 'bg-[#F7F9F7] dark:bg-[#151D18] text-[#5C6E63] dark:text-[#95A69B] border-[#DCE2DC] dark:border-[#27352D]'
                 }`}
               >
-                {mode === 'nearest' ? 'Nearest' : mode === 'cheapest' ? 'Cheapest' : 'Top Rated'}
+                {mode === 'nearest'
+                  ? t('map.nearest')
+                  : mode === 'cheapest'
+                  ? t('map.cheapest')
+                  : t('map.topRated')}
               </button>
             ))}
           </div>
@@ -335,10 +412,10 @@ export const EquipmentMap: React.FC<EquipmentMapProps> = ({
                 <div className="flex items-center gap-3 shrink-0">
                   <div className="text-right">
                     <div className="text-xs font-bold text-[#1E3A2F] dark:text-[#A8BEB1] font-mono">
-                      Rs {eq.pricePerHour}/hr
+                      Rs {eq.pricePerHour}{t('equipmentCard.perHr')}
                     </div>
                     <span className="text-[10px] text-[#5C6E63] dark:text-[#95A69B]">
-                      Rs {eq.pricePerDay}/d
+                      Rs {eq.pricePerDay}{t('equipmentCard.perDay')}
                     </span>
                   </div>
 
@@ -349,7 +426,7 @@ export const EquipmentMap: React.FC<EquipmentMapProps> = ({
                     }}
                     className="px-3 py-1.5 bg-[#1E3A2F] hover:bg-[#162E25] text-white text-xs font-semibold rounded-md shadow-matte-sm transition-colors"
                   >
-                    Details
+                    {t('map.details')}
                   </button>
                 </div>
               </div>

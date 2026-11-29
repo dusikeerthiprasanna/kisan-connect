@@ -35,7 +35,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({ status }) => {
         return {
           bg: 'bg-[#FAF4EB] dark:bg-[#282114] text-[#785623] dark:text-[#E2B67C] border-[#E9DDC9] dark:border-[#423420]',
           icon: <CreditCard className="w-3.5 h-3.5" strokeWidth={1.8} />,
-          label: 'Token Paid',
+          label: t('status.Paid', 'Token Paid'),
         };
       case 'Completed':
         return {

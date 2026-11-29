@@ -24,13 +24,13 @@ export const CompareModal: React.FC<CompareModalProps> = ({
   onClose,
   onSelectEquipment,
 }) => {
+  const { t } = useTranslation();
   const { equipment, compareList, toggleCompare, clearCompare, userLocation } = useStore();
 
   if (!isOpen) return null;
 
   const comparedItems = equipment.filter((eq) => compareList.includes(eq.id));
 
-  // Determine best value in each category for the green check badge
   const minPerHour = Math.min(...comparedItems.map((i) => i.pricePerHour));
   const minPerDay = Math.min(...comparedItems.map((i) => i.pricePerDay));
   const maxRating = Math.max(...comparedItems.map((i) => i.ratingAvg));
@@ -44,16 +44,16 @@ export const CompareModal: React.FC<CompareModalProps> = ({
       <div
         className="w-full max-w-4xl max-h-[90vh] bg-white dark:bg-[#171F1A] rounded-xl shadow-matte-lg flex flex-col overflow-hidden border border-[#E2E6E2] dark:border-[#233027]"
         role="dialog"
-        aria-label="Machinery Comparison"
+        aria-label={t('compare.title')}
       >
         {/* Header */}
         <div className="p-4 sm:p-5 border-b border-[#E2E6E2] dark:border-[#233027] flex items-center justify-between bg-[#F7F9F7] dark:bg-[#151D18]">
           <div>
             <h2 className="text-base sm:text-lg font-bold text-[#19261E] dark:text-[#E5ECE7]">
-              Side-by-Side Machinery Comparison
+              {t('compare.title')}
             </h2>
             <p className="text-xs text-[#5C6E63] dark:text-[#95A69B]">
-              Comparing {comparedItems.length} of max 3 machinery options · Best values highlighted
+              {t('compare.subtitle', { count: comparedItems.length })}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -63,7 +63,7 @@ export const CompareModal: React.FC<CompareModalProps> = ({
                 className="text-xs font-medium text-rose-600 hover:text-rose-700 px-2.5 py-1.5 rounded-md flex items-center gap-1 transition-colors"
               >
                 <Trash2 className="w-3.5 h-3.5" />
-                <span>Clear all</span>
+                <span>{t('compare.clearAll')}</span>
               </button>
             )}
             <button
@@ -81,25 +81,22 @@ export const CompareModal: React.FC<CompareModalProps> = ({
             <div className="py-16 text-center text-[#5C6E63] dark:text-[#95A69B]">
               <Tractor className="w-12 h-12 mx-auto stroke-[#1E3A2F] mb-3 opacity-60" />
               <p className="text-sm font-semibold text-[#19261E] dark:text-[#E5ECE7]">
-                No machinery selected for comparison
+                {t('compare.noSelected')}
               </p>
-              <p className="text-xs mt-1">
-                Tap the "Compare" icon on any machinery card to compare side-by-side.
-              </p>
+              <p className="text-xs mt-1">{t('compare.noSelectedDesc')}</p>
             </div>
           ) : (
             <div className="min-w-[620px]">
               {/* Product Header Cards */}
               <div className="grid grid-cols-4 gap-4 pb-4 border-b border-[#E2E6E2] dark:border-[#233027]">
                 <div className="text-xs font-semibold text-[#5C6E63] dark:text-[#95A69B] uppercase tracking-wider flex items-end pb-2">
-                  Machinery
+                  {t('compare.machinery')}
                 </div>
                 {comparedItems.map((item) => (
                   <div key={item.id} className="relative group">
                     <button
                       onClick={() => toggleCompare(item.id)}
                       className="absolute top-1.5 right-1.5 z-10 p-1 bg-white/90 dark:bg-black/80 rounded-md text-stone-500 hover:text-rose-600 shadow-matte-sm"
-                      title="Remove from comparison"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
@@ -112,7 +109,7 @@ export const CompareModal: React.FC<CompareModalProps> = ({
                       />
                     </div>
                     <span className="text-[10px] font-semibold text-[#5C6E63] dark:text-[#95A69B] uppercase block">
-                      {item.category}
+                      {t(`categories.${item.category}`)}
                     </span>
                     <h4 className="text-xs sm:text-sm font-semibold text-[#19261E] dark:text-[#E5ECE7] line-clamp-1">
                       {item.name}
@@ -124,28 +121,47 @@ export const CompareModal: React.FC<CompareModalProps> = ({
                       }}
                       className="mt-2 w-full py-1.5 text-xs font-semibold text-white bg-[#1E3A2F] hover:bg-[#162E25] rounded-md shadow-matte-sm transition-colors"
                     >
-                      Book Machinery
+                      {t('compare.bookMachinery')}
                     </button>
                   </div>
                 ))}
               </div>
 
+              {/* Price Savings Banner when comparing 2+ machines */}
+              {comparedItems.length >= 2 && (() => {
+                const maxPerHour = Math.max(...comparedItems.map((i) => i.pricePerHour));
+                const maxPerDay = Math.max(...comparedItems.map((i) => i.pricePerDay));
+                const hrDiff = maxPerHour - minPerHour;
+                const dayDiff = maxPerDay - minPerDay;
+                if (hrDiff <= 0 && dayDiff <= 0) return null;
+                return (
+                  <div className="my-3 px-3.5 py-2.5 bg-[#EEF5F0] dark:bg-[#1A2E22] border border-[#CCE0D2] dark:border-[#2C4D39] rounded-lg text-xs font-medium text-[#245835] dark:text-[#97D2AC] flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    <span>{t('compare.savingsSummary', { hr: hrDiff, day: dayDiff })}</span>
+                  </div>
+                );
+              })()}
+
               {/* Comparison Rows */}
               <div className="divide-y divide-[#E2E6E2]/80 dark:divide-[#233027] text-xs sm:text-sm">
                 {/* Price / Hour */}
                 <div className="grid grid-cols-4 gap-4 py-3 items-center">
-                  <div className="font-medium text-[#5C6E63] dark:text-[#95A69B]">Price / Hour</div>
+                  <div className="font-medium text-[#5C6E63] dark:text-[#95A69B]">
+                    {t('compare.pricePerHour')}
+                  </div>
                   {comparedItems.map((item) => {
                     const isBest = item.pricePerHour === minPerHour;
                     return (
                       <div key={item.id} className="flex items-center gap-1.5">
                         <span className="font-mono font-bold text-[#1E3A2F] dark:text-[#A8BEB1] text-sm sm:text-base">
                           Rs {item.pricePerHour}
-                          <span className="text-xs font-normal text-[#5C6E63] dark:text-[#95A69B]">/hr</span>
+                          <span className="text-xs font-normal text-[#5C6E63] dark:text-[#95A69B]">
+                            {t('equipmentCard.perHr')}
+                          </span>
                         </span>
                         {isBest && (
                           <span className="inline-flex items-center text-[10px] text-[#245835] bg-[#EEF5F0] dark:bg-[#1A2E22] px-1.5 py-0.5 rounded font-semibold border border-[#CCE0D2] dark:border-[#2C4D39]">
-                            <Check className="w-3 h-3 mr-0.5" /> Best
+                            <Check className="w-3 h-3 mr-0.5" /> {t('compare.best')}
                           </span>
                         )}
                       </div>
@@ -155,18 +171,22 @@ export const CompareModal: React.FC<CompareModalProps> = ({
 
                 {/* Price / Day */}
                 <div className="grid grid-cols-4 gap-4 py-3 items-center">
-                  <div className="font-medium text-[#5C6E63] dark:text-[#95A69B]">Price / Day</div>
+                  <div className="font-medium text-[#5C6E63] dark:text-[#95A69B]">
+                    {t('compare.pricePerDay')}
+                  </div>
                   {comparedItems.map((item) => {
                     const isBest = item.pricePerDay === minPerDay;
                     return (
                       <div key={item.id} className="flex items-center gap-1.5">
                         <span className="font-mono font-medium text-[#19261E] dark:text-[#E5ECE7]">
                           Rs {item.pricePerDay}
-                          <span className="text-xs font-normal text-[#5C6E63] dark:text-[#95A69B]">/day</span>
+                          <span className="text-xs font-normal text-[#5C6E63] dark:text-[#95A69B]">
+                            {t('equipmentCard.perDay')}
+                          </span>
                         </span>
                         {isBest && (
                           <span className="inline-flex items-center text-[10px] text-[#245835] bg-[#EEF5F0] dark:bg-[#1A2E22] px-1.5 py-0.5 rounded font-semibold border border-[#CCE0D2] dark:border-[#2C4D39]">
-                            <Check className="w-3 h-3 mr-0.5" /> Best
+                            <Check className="w-3 h-3 mr-0.5" /> {t('compare.best')}
                           </span>
                         )}
                       </div>
@@ -176,7 +196,9 @@ export const CompareModal: React.FC<CompareModalProps> = ({
 
                 {/* Distance */}
                 <div className="grid grid-cols-4 gap-4 py-3 items-center">
-                  <div className="font-medium text-[#5C6E63] dark:text-[#95A69B]">Distance</div>
+                  <div className="font-medium text-[#5C6E63] dark:text-[#95A69B]">
+                    {t('compare.distance')}
+                  </div>
                   {comparedItems.map((item) => {
                     const dist = calculateDistanceKm(
                       userLocation.lat,
@@ -193,7 +215,7 @@ export const CompareModal: React.FC<CompareModalProps> = ({
                         </span>
                         {isBest && (
                           <span className="inline-flex items-center text-[10px] text-[#245835] bg-[#EEF5F0] dark:bg-[#1A2E22] px-1.5 py-0.5 rounded font-semibold border border-[#CCE0D2] dark:border-[#2C4D39]">
-                            <Check className="w-3 h-3 mr-0.5" /> Nearest
+                            <Check className="w-3 h-3 mr-0.5" /> {t('compare.nearest')}
                           </span>
                         )}
                       </div>
@@ -203,7 +225,9 @@ export const CompareModal: React.FC<CompareModalProps> = ({
 
                 {/* Rating */}
                 <div className="grid grid-cols-4 gap-4 py-3 items-center">
-                  <div className="font-medium text-[#5C6E63] dark:text-[#95A69B]">Rating</div>
+                  <div className="font-medium text-[#5C6E63] dark:text-[#95A69B]">
+                    {t('compare.rating')}
+                  </div>
                   {comparedItems.map((item) => {
                     const isBest = item.ratingAvg === maxRating;
                     return (
@@ -217,7 +241,7 @@ export const CompareModal: React.FC<CompareModalProps> = ({
                         </span>
                         {isBest && (
                           <span className="inline-flex items-center text-[10px] text-[#245835] bg-[#EEF5F0] dark:bg-[#1A2E22] px-1.5 py-0.5 rounded font-semibold border border-[#CCE0D2] dark:border-[#2C4D39]">
-                            <Check className="w-3 h-3 mr-0.5" /> Top
+                            <Check className="w-3 h-3 mr-0.5" /> {t('compare.top')}
                           </span>
                         )}
                       </div>
@@ -227,16 +251,18 @@ export const CompareModal: React.FC<CompareModalProps> = ({
 
                 {/* Operator Included */}
                 <div className="grid grid-cols-4 gap-4 py-3 items-center">
-                  <div className="font-medium text-[#5C6E63] dark:text-[#95A69B]">Operator</div>
+                  <div className="font-medium text-[#5C6E63] dark:text-[#95A69B]">
+                    {t('compare.operator')}
+                  </div>
                   {comparedItems.map((item) => (
                     <div key={item.id}>
                       {item.operatorIncluded ? (
                         <span className="text-[#245835] dark:text-[#88C49E] font-medium flex items-center gap-1">
-                          <CheckCircle2 className="w-4 h-4" /> Included
+                          <CheckCircle2 className="w-4 h-4" /> {t('compare.included')}
                         </span>
                       ) : (
                         <span className="text-[#5C6E63] dark:text-[#95A69B] flex items-center gap-1">
-                          <Minus className="w-4 h-4" /> Self-drive
+                          <Minus className="w-4 h-4" /> {t('compare.selfDrive')}
                         </span>
                       )}
                     </div>
@@ -245,16 +271,18 @@ export const CompareModal: React.FC<CompareModalProps> = ({
 
                 {/* Fuel Included */}
                 <div className="grid grid-cols-4 gap-4 py-3 items-center">
-                  <div className="font-medium text-[#5C6E63] dark:text-[#95A69B]">Fuel</div>
+                  <div className="font-medium text-[#5C6E63] dark:text-[#95A69B]">
+                    {t('compare.fuel')}
+                  </div>
                   {comparedItems.map((item) => (
                     <div key={item.id}>
                       {item.fuelIncluded ? (
                         <span className="text-[#245835] dark:text-[#88C49E] font-medium flex items-center gap-1">
-                          <CheckCircle2 className="w-4 h-4" /> Included
+                          <CheckCircle2 className="w-4 h-4" /> {t('compare.included')}
                         </span>
                       ) : (
                         <span className="text-[#5C6E63] dark:text-[#95A69B] flex items-center gap-1">
-                          <Minus className="w-4 h-4" /> Extra
+                          <Minus className="w-4 h-4" /> {t('compare.extra')}
                         </span>
                       )}
                     </div>
@@ -263,7 +291,9 @@ export const CompareModal: React.FC<CompareModalProps> = ({
 
                 {/* Owner */}
                 <div className="grid grid-cols-4 gap-4 py-3 items-center">
-                  <div className="font-medium text-[#5C6E63] dark:text-[#95A69B]">Owner</div>
+                  <div className="font-medium text-[#5C6E63] dark:text-[#95A69B]">
+                    {t('compare.owner')}
+                  </div>
                   {comparedItems.map((item) => (
                     <div key={item.id} className="text-[#19261E] dark:text-[#E5ECE7] truncate font-medium">
                       {item.ownerName}
